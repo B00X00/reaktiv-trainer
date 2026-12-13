@@ -32858,7 +32858,7 @@ ERROR: Job failed: exit code 1`));
           { record: w.record && H > 0, prev: w.prev, gain: E.gain, capped: G > E.gain && L + E.gain >= dt.mgDayCap }
         );
       },
-      ja = Yv(t),
+      ja = t.free ? yn.length : Yv(t),
       Kn = (_) => {
         if (_.k === "l") u({ k: "lesson", id: _.id });
         else if (_.k === "i") u({ k: "inc", id: _.id });
@@ -33265,6 +33265,29 @@ ERROR: Job failed: exit code 1`));
                           _,
                         ),
                       ),
+                    }),
+                    (0, f.jsx)("div", { className: "lbl", style: { marginTop: 14 }, children: "Порядок уроков" }),
+                    (0, f.jsxs)("div", {
+                      className: "qseg",
+                      children: [
+                        (0, f.jsx)("button", {
+                          className: t.free ? "" : "on",
+                          onClick: () => n((_) => ({ ..._, free: !1 })),
+                          children: "По порядку",
+                        }),
+                        (0, f.jsx)("button", {
+                          className: t.free ? "on" : "",
+                          "data-testid": "free-order",
+                          onClick: () => n((_) => ({ ..._, free: !0 })),
+                          children: "Свободный",
+                        }),
+                      ],
+                    }),
+                    (0, f.jsx)("div", {
+                      className: "qsub",
+                      style: { marginTop: 6, fontSize: 13 },
+                      children:
+                        "«Свободный» открывает все модули сразу — удобно, если нужно срочно подтянуть одну тему (например, Kafka или Ansible) перед собеседованием.",
                     }),
                   ],
                 }),
