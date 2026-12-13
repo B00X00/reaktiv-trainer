@@ -33,6 +33,25 @@ EXT.api = {
   // ---- уроки: конструкторы шагов ----
 };
 
+// Защита от случайных конфликтов между файлами разных авторов: повторная регистрация — ошибка.
+{
+  const guard = (name) =>
+    new Proxy(
+      {},
+      {
+        set(o, k, val) {
+          if (k in o) throw new Error("EXT." + name + "." + String(k) + " зарегистрирован дважды");
+          o[k] = val;
+          return true;
+        },
+      },
+    );
+  EXT.cmds = guard("cmds");
+  EXT.overrides = guard("overrides");
+  EXT.checks = guard("checks");
+  EXT.docTitles = guard("docTitles");
+}
+
 // Конструкторы шагов урока: делают формат единообразным и ловят опечатки.
 EXT.dsl = {
   // Теория. p — абзацы (можно `команда` в обратных кавычках — станет кликабельной). terms — [[термин, определение]].
