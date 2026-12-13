@@ -54,11 +54,6 @@ CREATE TABLE public.users (id integer, email text);
     const { pos } = parse(withoutOpts(args, ["-U", "-f", "-h", "-d", "-F"]));
     return pos.find((p) => p && !p.startsWith("-")) || "";
   };
-  const isCustomFormat = (args) =>
-    args.some((r) => r === "-Fc" || r === "-F" || /^-F/.test(r)) &&
-    (args.some((r) => r === "-Fc" || r === "c" || r === "-F" || (typeof r === "string" && /^-Fc?$/.test(r))) ||
-      opt(args, "-F") === "c");
-
   function customFormat(args) {
     if (args.includes("-Fc")) return true;
     if (opt(args, "-F") === "c") return true;
