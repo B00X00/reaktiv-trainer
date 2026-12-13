@@ -43,6 +43,7 @@ const strictlyLongest = (o) => {
 
 const totals = { lessons: 0, steps: 0, theory: 0, q: 0, c: 0, x: 0, ex: 0 };
 const allQ = new Map();
+const seenInc = new Set();
 
 for (const m of X.za) {
   if (only && !only.has(m.id)) continue;
@@ -159,7 +160,6 @@ for (const m of X.za) {
   }
 }
 
-const seenInc = new Set();
 function lintIncident(inc) {
   if (seenInc.has(inc.id)) return;
   seenInc.add(inc.id);

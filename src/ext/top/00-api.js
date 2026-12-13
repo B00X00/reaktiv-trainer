@@ -60,8 +60,31 @@ EXT.dsl = {
     return { k: "t", h, p, ...(opts.terms ? { terms: opts.terms } : {}), ...(opts.ex ? { ex: opts.ex } : {}) };
   },
   // Вопрос: правильный ответ — первым в списке o (порядок перемешивается сам). Неправильных ровно 3.
-  q(q, correct, wrong, h, e, extra = {}) {
-    return { k: "q", q, o: [correct, ...wrong], h, e, ...extra };
+  q(question, correct, ...rest) {
+    let wrongs, h, e, extra;
+    if (Array.isArray(rest[0])) {
+      [wrongs, h, e, extra] = rest;
+    } else {
+      const strs = [];
+      let i = 0;
+      while (i < rest.length && typeof rest[i] === "string") strs.push(rest[i++]);
+      extra = rest[i] && typeof rest[i] === "object" ? rest[i] : {};
+      if (strs.length >= 5) {
+        wrongs = strs.slice(0, 3);
+        h = strs[3];
+        e = strs[4];
+      } else if (strs.length === 3 || strs.length === 4) {
+        wrongs = strs.slice(0, 3);
+        h = strs[3] || "Сравни, какое действие совпадает с вопросом, а какое только звучит похоже.";
+        e =
+          "Верный ответ — «" +
+          correct +
+          "». Варианты «" +
+          wrongs.join("», «") +
+          "» описывают другое действие и эту задачу не закрывают.";
+      } else throw new Error("вопрос собран неверно: " + question);
+    }
+    return { k: "q", q: question, o: [correct, ...wrongs], h, e, ...(extra || {}) };
   },
   // Ввод команды: a — допустимые варианты записи (первый — «эталон»).
   c(q, a, e, h) {

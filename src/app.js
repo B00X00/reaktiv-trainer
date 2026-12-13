@@ -33680,12 +33680,11 @@ ERROR: Job failed: exit code 1`));
       Hv = [10 * 6e4, 864e5, 3 * 864e5, 7 * 864e5, 16 * 864e5, 35 * 864e5];
       yn = [];
       for (let t of za)
-        t.side ||
-          (t.exam
-            ? yn.push({ k: "e", id: "exam", m: t })
-            : t.ls
-              ? t.ls.forEach((e) => yn.push({ k: "l", id: e.id, m: t }))
-              : (t.inc || []).forEach((e) => yn.push({ k: "i", id: e, m: t })));
+        if (!t.side) {
+          if (t.ls) for (let e of t.ls) yn.push({ k: "l", id: e.id, m: t });
+          if (t.inc && !t.exam) for (let e of t.inc) yn.push({ k: "i", id: e, m: t });
+          if (t.exam) yn.push({ k: "e", id: "exam", m: t });
+        }
       ((vn = za.filter((t) => t.side).flatMap((t) => (t.ls || []).map((e) => e.id))),
         (Mc = (t) => vn.includes(t)),
         (zc = (t) => (Mc(t) ? "Метод " + (vn.indexOf(t) + 1) : "Урок " + La[t].n)),

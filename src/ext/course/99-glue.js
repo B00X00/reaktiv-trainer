@@ -35,10 +35,38 @@
   for (const p of EXT.patches) p();
 
   // 4. модули курса
-  for (const { after, mod } of EXT.modules) {
-    if (za.some((m) => m.id === mod.id)) throw new Error("модуль уже есть: " + mod.id);
-    const i = after === "start" ? -1 : za.findIndex((m) => m.id === after);
-    if (after !== "start" && i < 0) throw new Error("не найден модуль для вставки после: " + after);
-    za.splice(i + 1, 0, mod);
+  // Вставка с учётом зависимостей: модуль можно привязать к другому новому модулю (after: "lx5"), порядок файлов не важен.
+  let pending = EXT.modules.slice();
+  const ids = new Set();
+  for (const { mod } of pending) {
+    if (ids.has(mod.id) || za.some((m) => m.id === mod.id)) throw new Error("модуль уже есть: " + mod.id);
+    ids.add(mod.id);
   }
+  while (pending.length) {
+    const rest = [];
+    for (const e of pending) {
+      const i = e.after === "start" ? -1 : za.findIndex((m) => m.id === e.after);
+      if (e.after !== "start" && i < 0) rest.push(e);
+      else {
+        // после уже вставленных «соседей» с тем же after, чтобы сохранить порядок регистрации
+        let pos = i + 1;
+        while (pos < za.length && za[pos].__after === e.after) pos++;
+        e.mod.__after = e.after;
+        za.splice(pos, 0, e.mod);
+      }
+    }
+    if (rest.length === pending.length) {
+      // Модуль-опора ещё не подключён (его как раз пишут). Ставим такие блоки перед экзаменом,
+      // чтобы тренажёр открывался. Когда опора появится, порядок соберётся сам.
+      const examAt = za.findIndex((m) => m.exam);
+      let pos = examAt < 0 ? za.length : examAt;
+      for (const e of rest) {
+        e.mod.__after = e.after;
+        za.splice(pos, 0, e.mod);
+        pos++;
+      }
+      pending = [];
+    } else pending = rest;
+  }
+  for (const m of za) delete m.__after;
 }
