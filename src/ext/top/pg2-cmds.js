@@ -154,7 +154,7 @@ CREATE TABLE public.users (id integer, email text);
         out += c;
       } else if (/\s/.test(c)) {
         if (!out.endsWith(" ")) out += " ";
-      } else out += c.toLowerCase();
+      } else out += c >= "A" && c <= "Z" ? c.toLowerCase() : c;
     }
     return out
       .trim()
