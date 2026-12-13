@@ -31158,7 +31158,7 @@ ERROR: Job failed: exit code 1`));
     if (a) {
       let d = Jl[a];
       return (0, N.jsx)(
-        LS,
+        d.comp ? EXT.GameShell : LS,
         { g: d, best: t.best[a] || 0, onFinish: (m) => n(a, m), onExit: () => l(""), fx: s, coinsLeftToday: c },
         a,
       );
