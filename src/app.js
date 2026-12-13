@@ -1,5 +1,22 @@
 "use strict";
 (() => {
+  var EXT = {
+    api: {},
+    stateInit: [], // функции (t) => void: добавляют поля в состояние сервера lc()
+    cmds: {}, // имя -> (t, args, io) => {out, code}
+    overrides: {}, // имя -> (orig) => новый обработчик
+    fallbacks: [], // (t, name, args, io) => результат | null — для ./script.sh и подобного
+    checks: {}, // добавки в z (проверки состояния)
+    docs: [], // карточки учебника
+    docTitles: {}, // id раздела учебника -> название
+    modules: [], // { after: "id", mod: {...} } — новые модули курса
+    incidents: [], // новые инциденты (формат hS)
+    patches: [], // функции без аргументов: правки существующих уроков/вопросов
+    scenarios: [], // новые сценарии сложного режима (формат Ge)
+    games: [], // новые мини-игры
+    css: "",
+  };
+  /*@@EXT:top@@*/
   var Pv = Object.create;
   var Af = Object.defineProperty;
   var Zv = Object.getOwnPropertyDescriptor;
@@ -20484,6 +20501,7 @@ COPY public.orders FROM stdin;
         pct: (t) => Math.round((so(t) / Ra) * 100),
         ct: (t, e) => t.dk.ct.find((n) => n.name === e),
       };
+      /*@@EXT:sim@@*/
     });
   function bn(t) {
     let e = t.trim();
@@ -21417,6 +21435,7 @@ COPY public.orders FROM stdin;
         git: ["-m"],
       };
       Vp = {};
+      /*@@EXT:docs@@*/
     });
   var S1 = xn((cc) => {
     "use strict";
@@ -29666,8 +29685,9 @@ ERROR: Job failed: exit code 1`));
           side: !0,
         },
       ]),
-        (Vn = []),
         (bS = 0));
+      /*@@EXT:course@@*/
+      Vn = [];
       for (let t of za) for (let e of t.ls || []) Vn.push({ l: e, m: t, n: ++bS });
       La = Object.fromEntries(Vn.map((t) => [t.l.id, t]));
     });
@@ -29944,6 +29964,7 @@ ERROR: Job failed: exit code 1`));
       ((Ua = { lessonMin: 20, lessonAcc: 25, inc: 30, exam: 100, oldLesson: 25, oldInc: 15 }),
         (xS = Date.UTC(2026, 11, 11, 2, 45)));
       kv = 40;
+      /*@@EXT:economy@@*/
     });
   var Sv,
     wv,
@@ -31473,6 +31494,7 @@ ERROR: Job failed: exit code 1`));
 .mgchip:disabled{opacity:.25;box-shadow:none}
 .mgchip.on{background:#3A3732;border-color:#4A463F;color:#E9E4DA;box-shadow:none;padding:5px 9px;font-size:15px}
 `;
+      /*@@EXT:games@@*/
     });
   function US(t) {
     let e = new TextEncoder().encode(t),

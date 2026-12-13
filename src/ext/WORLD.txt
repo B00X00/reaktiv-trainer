@@ -1,0 +1,97 @@
+# Базовый мир симулятора (что лежит на web01 в свежем состоянии lc())
+d 755 sasha:sasha /backup/
+- 644 sasha:sasha /backup/app-2026-12-09.dump
+d 755 root:root /bin/
+d 755 root:root /etc/
+- 644 root:root /etc/crontab
+- 644 root:root /etc/group
+- 644 root:root /etc/hostname
+- 644 root:root /etc/hosts
+d 755 root:root /etc/letsencrypt/
+d 755 root:root /etc/letsencrypt/live/
+d 755 root:root /etc/letsencrypt/live/portal.reaktiv.ru/
+- 644 root:root /etc/letsencrypt/live/portal.reaktiv.ru/cert.pem
+- 600 root:root /etc/letsencrypt/live/portal.reaktiv.ru/privkey.pem
+d 755 root:root /etc/nginx/
+- 644 root:root /etc/nginx/nginx.conf
+d 755 root:root /etc/nginx/sites-available/
+- 644 root:root /etc/nginx/sites-available/portal.conf
+d 755 root:root /etc/nginx/sites-enabled/
+- 644 root:root /etc/nginx/sites-enabled/portal.conf
+- 644 root:root /etc/os-release
+- 644 root:root /etc/passwd
+d 755 root:root /etc/portal/
+- 640 root:portal /etc/portal/config.env
+d 755 root:root /etc/prometheus/
+- 644 root:root /etc/prometheus/rules.yml
+d 755 root:root /etc/systemd/
+d 755 root:root /etc/systemd/system/
+- 644 root:root /etc/systemd/system/portal.service
+d 755 root:root /home/
+d 750 deploy:deploy /home/deploy/
+d 755 sasha:sasha /home/sasha/
+- 644 sasha:sasha /home/sasha/.bashrc
+d 755 sasha:sasha /home/sasha/ansible/
+- 644 sasha:sasha /home/sasha/ansible/site.yml
+d 755 sasha:sasha /home/sasha/k8s/
+- 644 sasha:sasha /home/sasha/k8s/api.yaml
+- 644 sasha:sasha /home/sasha/notes.txt
+d 755 sasha:sasha /home/sasha/portal/
+- 644 sasha:sasha /home/sasha/portal/.gitlab-ci.yml
+- 644 sasha:sasha /home/sasha/portal/README.md
+- 644 sasha:sasha /home/sasha/todo.txt
+d 755 root:root /opt/
+d 755 root:root /opt/portal/
+- 644 root:root /opt/portal/.env
+- 644 root:root /opt/portal/compose.yaml
+d 755 portal:portal /opt/portal/dist/
+- 644 portal:portal /opt/portal/dist/main.js
+d 700 root:root /root/
+d 755 root:root /srv/
+d 777 root:root /tmp/
+d 755 root:root /usr/
+d 755 root:root /usr/local/
+d 755 root:root /usr/local/bin/
+- 755 root:root /usr/local/bin/pg-backup.sh
+d 755 root:root /var/
+d 755 root:root /var/lib/
+d 700 postgres:postgres /var/lib/postgresql/
+d 755 root:root /var/log/
+- 640 root:adm /var/log/auth.log
+d 755 root:root /var/log/nginx/
+- 644 www-data:adm /var/log/nginx/access.log
+- 644 www-data:adm /var/log/nginx/error.log
+d 755 portal:portal /var/log/portal/
+- 644 portal:portal /var/log/portal/app.log
+d 755 postgres:postgres /var/log/postgresql/
+- 640 postgres:adm /var/log/postgresql/postgresql-16-main.log
+- 640 root:adm /var/log/syslog
+d 755 root:root /var/www/
+d 755 www-data:www-data /var/www/portal/
+- 644 www-data:www-data /var/www/portal/index.html
+d 755 www-data:www-data /var/www/portal/uploads/
+
+KEYS [
+  'fs',    'cwd',   'user',
+  'host',  'hist',  'seen',
+  'ran',   'flags', 'pid',
+  'clock', 'users', 'svc',
+  'ps',    'pk',    'dk',
+  'k8',    'ci'
+]
+cwd "/home/sasha"
+user "sasha"
+host "web01"
+hist []
+seen []
+ran []
+flags {}
+pid 4200
+clock 0
+users {"root":{"uid":0,"g":["root"]},"sasha":{"uid":1000,"g":["sasha","sudo","docker"]},"www-data":{"uid":33,"g":["www-data"]},"postgres":{"uid":110,"g":["postgres"]},"portal":{"uid":998,"g":["portal"]},"deploy":{"uid":1001,"g":["deploy"]}}
+svc {"ssh":{"n":"ssh","d":"OpenBSD Secure Shell server","act":true,"en":true,"port":[22],"proc":"sshd: /usr/sbin/sshd -D","log":["Server listening on 0.0.0.0 port 22."]},"nginx":{"n":"nginx","d":"A high performance web server and a reverse proxy server","act":true,"en":true,"port":[80,443],"proc":"nginx: master process /usr/sbin/nginx","log":["Starting nginx.service...","Started nginx.service."]},"portal":{"n":"portal","d":"Portal API","act":true,"en":true,"port":[3000],"proc":"node dist/main.js","user":"portal","log":["Server listening on :3000","Connected to db 127.0.0.1:5432"]},"postgresql":{"n":"postgresql","d":"PostgreSQL RDBMS","act":true,"en":true,"port":[5432],"proc":"postgres -D /var/li
+ps [{"pid":1,"user":"root","cmd":"/sbin/init","cpu":0,"mem":0.3}]
+pk {"nginx":true,"curl":true,"git":true,"docker":true,"postgresql":true,"htop":false,"tree":false,"jq":false,"mc":false,"ncdu":false}
+dk {"img":["nginx:1.27","postgres:16","portal-api:2.5","portal-api:2.4"],"ct":[{"name":"db","img":"postgres:16","st":"up","ports":"5432/tcp","env":{},"logs":["database system is ready to accept connections"],"id":"f6e5d4c3b2a1"},{"name":"api","img":"portal-api:2.5","st":"up","ports":"0.0.0.0:8080->3000/tcp","env":{"DB_HOST":"db"},"logs":["Connected to db:5432","Server listening on :3000"],"id":"a1b2c3d4e5f6"}]}
+k8 {"img":"portal-api:2.5","rep":2,"good":["portal-api:2.4","portal-api:2.5"],"hist":["portal-api:2.4","portal-api:2.5"],"env":{"DB_HOST":"postgres"}}
+ci {"st":{"build":"ok","test":"ok","deploy_prod":"ok"},"ver":"2.5.0"}
