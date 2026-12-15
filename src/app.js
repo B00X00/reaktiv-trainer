@@ -17527,6 +17527,7 @@ DB_NAME=app`),
       let u = h1(t, r.map((g) => (/\s/.test(g) ? "'" + g + "'" : g)).join(" "), n);
       return ((t.user = c), t.ran.push((o === "root" ? "sudo " : "sudo -u " + o + " ") + r.join(" ")), u);
     }
+    if (t.flags && t.flags.mx && !t.flags.mxIn && s[0] !== "ssh" && !(s[0] === "sudo" && s[1] === "ssh") && EXT.mx && EXT.mx.localBlock) return EXT.mx.localBlock(t, s);
     let a = s.slice(1).flatMap((o) => (/^-/.test(o) ? [o] : zk(t, o)));
     t.ran.push(s.join(" "));
     let l = s[0],
@@ -32257,15 +32258,29 @@ ERROR: Job failed: exit code 1`));
       [d, m] = (0, j.useState)(""),
       [y, k] = (0, j.useState)([]),
       q = (0, j.useRef)(!1),
+      mxDone = (0, j.useRef)(new Set()),
+      [mxTick, mxSetTick] = (0, j.useState)(0),
+      mxEnd = (0, j.useRef)(null),
       b = () => {
         let S = lc();
+        mxDone.current = new Set();
         return (t.setup(S), (S.seen = []), (S.ran = []), S);
       },
       h = (S, D) => {
         (k((Y) => [...Y, D]),
+          t.exam1 &&
+            (t.goals || []).forEach((G, gi) => {
+              try {
+                if (G.ok(S)) mxDone.current.add(gi);
+              } catch (e) {}
+            }),
+          t.exam1 && mxSetTick((v) => v + 1),
           !q.current && t.check(S) && ((q.current = !0), m("win"), l.snd("lvl"), l.conf(), l.hap([20, 40, 20])));
-      },
-      x = t.lvl === "free";
+      };
+    (0, j.useEffect)(() => {
+      if (d === "win" && mxEnd.current) mxEnd.current.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, [d]);
+      let x = t.lvl === "free";
     return (0, f.jsxs)("div", {
       children: [
         (0, f.jsxs)("div", {
@@ -32314,13 +32329,44 @@ ERROR: Job failed: exit code 1`));
           style: { marginTop: 12 },
           children: (0, f.jsx)(Zp, { init: b, onRun: h, height: "min(56dvh, 480px)" }, u),
         }),
+        t.exam1 && t.goals
+          ? (0, f.jsxs)("div", {
+              className: "qcard",
+              "data-testid": "mx-goals",
+              style: { marginTop: 12 },
+              children: [
+                (0, f.jsxs)("div", {
+                  className: "lbl",
+                  children: ["Прогресс экзамена: ", t.goals.filter((G, gi) => mxDone.current.has(gi)).length, " из ", t.goals.length],
+                }),
+                t.goals.map((G, gi) => {
+                  let ok = mxDone.current.has(gi);
+                  return (0, f.jsxs)(
+                    "div",
+                    {
+                      "data-testid": ok ? "mx-goal-ok" : "mx-goal",
+                      style: { marginTop: 4, color: ok ? "var(--ok, #2e7d4f)" : void 0, fontWeight: ok ? 700 : 400 },
+                      children: [ok ? "☑ " : "☐ ", G.label, ok ? " ✓" : ""],
+                    },
+                    gi,
+                  );
+                }),
+                (0, f.jsx)("div", {
+                  className: "gsub",
+                  style: { marginTop: 6 },
+                  children: mxTick ? "Отметки обновляются после каждой команды." : "Сначала зайди на сервер: ssh sasha@web01. Приглашение sasha@laptop означает, что ты ещё на ноутбуке.",
+                }),
+              ],
+            })
+          : null,
         d
           ? (0, f.jsxs)("div", {
+              ref: mxEnd,
               className: "expl " + (d === "win" ? "ok" : "fail"),
               children: [
                 (0, f.jsx)("div", {
                   style: { fontWeight: 900, fontSize: 18, marginBottom: 6 },
-                  children: d === "win" ? "✅ Инцидент закрыт" : "Разбор решения",
+                  children: d === "win" ? (t.exam1 ? "✅ Экзамен сдан" : "✅ Инцидент закрыт") : "Разбор решения",
                 }),
                 (0, f.jsx)("div", { className: "lbl", children: "Причина" }),
                 (0, f.jsx)("div", { style: { marginBottom: 8 }, children: t.cause }),
