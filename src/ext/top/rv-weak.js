@@ -105,7 +105,7 @@
   rv.qClear = (props, id) => props.rvSet && props.rvSet((cs) => rv.clear(cs, "q:" + id));
   rv.hMark = (props, id) => props.rvSet && props.rvSet((cs) => rv.mark(cs, "h:" + id, "h"));
   rv.hClear = (props, id) => props.rvSet && props.rvSet((cs) => rv.clear(cs, "h:" + id));
-  rv.qWeakIds = () => (rv.cs ? rv.list(rv.cs, "q") : []);
+  rv.qWeakIds = () => (rv.cs ? rv.list(rv.cs, "q") : []).map((k) => (k.startsWith("q:") ? k.slice(2) : k));
 
   // ---------- переходы ----------
   rv.open = (tg, ret) => {
@@ -475,4 +475,108 @@
     ".qtabs button{position:relative}",
     ".rvbadge{position:absolute;top:0;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--acc);color:var(--onacc);font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 5px;line-height:1}",
   ].join("\n");
+// ---------- интервальное повторение: сначала слабые места (всё в браузере, без сервера) ----------
+  // Вопрос квеста: srs[id] = { b: коробка 0..5, d: когда вернуть, w: ошибок, r: верных, s: когда видели,
+  //   c: верных подряд без подсказки, h: с подсказкой, k: «Не знаю» }.
+  const now = () => Date.now();
+  rv.lapses = (r) => (r ? (r.w || 0) * 2 + (r.h || 0) + (r.k || 0) : 0);
+  rv.mastered = (r) => !!r && (r.b || 0) >= 4 && (r.c || 0) >= 3;
+  rv.struggled = (r) => !!r && rv.lapses(r) > 0 && !rv.mastered(r);
+  const prio = (srs) => (a, b) => {
+    const x = srs[a] || {},
+      y = srs[b] || {};
+    return (x.b || 0) - (y.b || 0) || rv.lapses(y) - rv.lapses(x) || (x.s || x.d || 0) - (y.s || y.d || 0);
+  };
+  // ошибки, подсказки и «Не знаю», которым пора вернуться
+  rv.due = (e, t0) => {
+    const T = t0 || now(),
+      srs = (e && e.srs) || {};
+    return Object.keys(srs)
+      .filter((id) => Ma[id] && rv.qOk(id) && rv.struggled(srs[id]) && srs[id].d <= T)
+      .sort(prio(srs));
+  };
+  // сессия «Повторения»: слабые места, потом то, чему пора, потом новое по текущей теме
+  rv.pick = (e, B, topic) => {
+    const T = now(),
+      srs = (e && e.srs) || {},
+      out = [];
+    const add = (id) => {
+      if (out.length < B && !out.includes(id) && Ma[id] && rv.qOk(id) && !rv.mastered(srs[id])) out.push(id);
+    };
+    rv.qWeakIds().slice().reverse().forEach(add);
+    rv.due(e, T).forEach(add);
+    Object.keys(srs)
+      .filter((id) => srs[id].d <= T)
+      .sort(prio(srs))
+      .forEach(add);
+    (topic || []).filter((id) => !srs[id]).forEach(add);
+    Object.keys(srs)
+      .filter((id) => rv.struggled(srs[id]))
+      .sort((a, b) => srs[a].d - srs[b].d)
+      .forEach(add);
+    return out;
+  };
+  // запись после верного ответа в квесте: ошибка или «Не знаю» вернут вопрос через 10 минут,
+  // подсказка через день, чистый ответ отодвигает его всё дальше (до 16 дней)
+  rv.srsOk = (ce, Qa, I, o, O1) => {
+    const base = { ...ce, r: (ce.r || 0) + 1, s: I };
+    if (o.idk || o.att > 0) return { ...base, b: 0, d: I + O1[0], w: Math.max(ce.w || 0, o.idk ? 0 : 1), k: (ce.k || 0) + (o.idk ? 1 : 0), c: 0 };
+    if (o.hint) return { ...base, b: Qa, d: I + O1[1], h: (ce.h || 0) + 1, c: 0 };
+    return { ...base, b: Qa, d: I + O1[Qa], c: (ce.c || 0) + 1 };
+  };
+  // повторы внутри урока: сначала шаги из очереди «Повторить» и шаги с ошибками, которым пора;
+  // случайные прошлые шаги только если слабых нет (или чтобы добрать до двух)
+  rv.lessonPick = (t, l, rnd) => {
+    const pool = vS(t.done, t.srs || {}, t.rvh || [], l.id).pool;
+    const w = t.weak || {},
+      srs = t.srs || {},
+      T = now();
+    const isW = (p) => !!(w[p.key] && w[p.key].k === "s");
+    const due = (p) => {
+      const r = srs[p.key];
+      return !!r && r.w > 0 && r.b < 3 && r.d <= T;
+    };
+    const weak = pool
+      .filter((p) => isW(p) || due(p))
+      .sort((a, b) => {
+        const d = (isW(b) ? 1 : 0) - (isW(a) ? 1 : 0);
+        if (d) return d;
+        const x = srs[a.key] || {},
+          y = srs[b.key] || {};
+        return (x.b || 0) - (y.b || 0) || (y.w || 0) - (x.w || 0) || (x.s || 0) - (y.s || 0);
+      });
+    rv.lastLessonWeak = weak.map((p) => p.key);
+    if (!weak.length) return rnd(2);
+    const pick = [];
+    for (const p of weak) {
+      if (pick.length >= 2) break;
+      if (p.x && pick.some((q) => q.x)) continue;
+      pick.push(p);
+    }
+    if (pick.length < 2)
+      for (const p of rnd(3)) if (pick.length < 2 && !pick.some((q) => q.key === p.key) && !(p.x && pick.some((q) => q.x))) pick.push(p);
+    return pick;
+  };
+  // спокойная плашка «слабые темы» на экране «Повторения»
+  rv.TopicWeak = ({ e }) => {
+    const srs = (e && e.srs) || {};
+    const wk = new Set(rv.qWeakIds());
+    const rows = [];
+    for (const tp of jt) {
+      const n = (Cn[tp.id] || []).filter((id) => Ma[id] && rv.qOk(id) && (wk.has(id) || rv.struggled(srs[id]))).length;
+      if (n) rows.push([tp, n]);
+    }
+    if (!rows.length) return null;
+    rows.sort((a, b) => b[1] - a[1]);
+    return hh(
+      "div",
+      { className: "rvtopics", "data-testid": "rv-topics" },
+      hh("div", { className: "qsub" }, "Слабые темы. Эти вопросы придут первыми:"),
+      hh("div", { className: "rvtl" }, ...rows.slice(0, 4).map(([tp, n]) => hh("span", { key: tp.id, className: "rvt" }, tp.ico + " " + tp.t + " · " + n))),
+    );
+  };
+  rv.css +=
+    "\n.rvtopics{margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--card);box-shadow:0 1px 0 var(--ln)}" +
+    "\n.rvtl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}" +
+    "\n.rvt{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(127,127,127,.12);color:var(--tx2)}";
 }

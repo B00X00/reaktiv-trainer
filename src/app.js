@@ -23249,9 +23249,7 @@ COPY public.orders FROM stdin;
   }
   function H1(t) {
     let e = Date.now();
-    return Object.keys(t.srs)
-      .filter((n) => Ma[n] && EXT.rv.qOk(n) && t.srs[n].w > 0 && t.srs[n].b < 3 && t.srs[n].d <= e)
-      .sort((n, s) => t.srs[n].d - t.srs[s].d);
+    return EXT.rv.due(t, e);
   }
   function hc(t) {
     for (let e = 0; e < jt.length; e++) {
@@ -23266,7 +23264,7 @@ COPY public.orders FROM stdin;
       a = (i) => {
         !s.includes(i) && s.length < B1 && EXT.rv.qOk(i) && s.push(i);
       };
-    if (e === "weak") return (EXT.rv.qWeakIds().forEach(a), s); if (e === "review") return ( EXT.rv.qWeakIds().forEach(a), n.forEach(a),
+    if (e === "weak") return (EXT.rv.qWeakIds().forEach(a), s); if (e === "review") { const pk = EXT.rv.pick(t, B1, Cn[jt[hc(t)].id]); if (pk.length) return pk; } if (e === "review") return ( EXT.rv.qWeakIds().forEach(a), n.forEach(a),
         Object.keys(t.srs)
           .filter((i) => Ma[i])
           .sort((i, o) => t.srs[i].b - t.srs[o].b || t.srs[o].w - t.srs[i].w)
@@ -23276,6 +23274,7 @@ COPY public.orders FROM stdin;
       );
     let l = jt.find((i) => i.id === e) || jt[hc(t)];
     return (
+      EXT.rv.qWeakIds().slice(0, 2).forEach(a),
       n.slice(0, 2).forEach(a),
       Cn[l.id].forEach((i) => {
         t.srs[i] || a(i);
@@ -23686,7 +23685,7 @@ COPY public.orders FROM stdin;
             (C.goalDone = C.day)));
       },
       Ga = (w) => {
-        let C = M1(e, w); if (!C.length) { X.toast("\u{1F512}", w === "weak" ? "Слабых мест пока нет" : w === "review" ? "Пока нечего повторять. Пройди несколько уроков" : "Вопросы по этой теме откроются после уроков"); return; } if (C.length) {
+        let C = M1(e, w); try { window.__rvLast = C.slice(); } catch {} if (!C.length) { X.toast("\u{1F512}", w === "weak" ? "Слабых мест пока нет" : w === "review" ? "Пока нечего повторять. Пройди несколько уроков" : "Вопросы по этой теме откроются после уроков"); return; } if (C.length) {
           (X.snd("tap"),
             X.hap(10),
             r({
@@ -23739,7 +23738,7 @@ COPY public.orders FROM stdin;
             we = In(
               {
                 ...e,
-                srs: { ...e.srs, [G]: { b: Qa, d: I + O1[Qa], w: ce.w, r: ce.r + 1 } },
+                srs: { ...e.srs, [G]: EXT.rv.srsOk(ce, Qa, I, o, O1) },
                 right: e.right + 1,
                 bestCombo: Math.max(e.bestCombo, nt),
                 fixed: e.fixed + ws,
@@ -23786,10 +23785,10 @@ COPY public.orders FROM stdin;
             nt >= 3 && (nt === 3 || nt === 5 || nt % 5 === 0) && X.conf(C.clientX, C.clientY, 18 + Math.min(nt, 20)),
             Zn && setTimeout(() => q({ stage: 0, txt: "", ico: "" }), 900));
         } else {
-          let V = o.att + 1; V === 1 && EXT.rv.qMark(t, G);
+          let V = o.att + 1; if (V === 1) { EXT.rv.qMark(t, G); let w0 = e.srs[G] || { b: 0, d: 0, w: 0, r: 0 }; n({ ...e, srs: { ...e.srs, [G]: { ...w0, b: 0, d: I + O1[0], w: (w0.w || 0) + 1, c: 0, s: I } } }); }
           if ((X.snd("bad"), X.hap([12, 60, 12]), V >= 2)) {
             let nt = e.srs[G] || { b: 0, d: 0, w: 0, r: 0 };
-            n({ ...e, srs: { ...e.srs, [G]: { b: 0, d: I + O1[0], w: nt.w + 1, r: nt.r } } });
+            n({ ...e, srs: { ...e.srs, [G]: { ...nt, b: 0, d: I + O1[0], w: nt.w || 1, r: nt.r, c: 0, s: I } } });
             let Jt = o.q;
             (o.requeued.includes(G) || ((Jt = o.q.slice()), Jt.splice(Math.min(Jt.length, o.i + 3), 0, G)),
               r({
@@ -25401,14 +25400,14 @@ COPY public.orders FROM stdin;
               (0, p.jsx)("button", {
                 className: "qb pulse",
                 style: { marginTop: 16, minHeight: 64, fontSize: 20 },
-                onClick: () => Ga(Et.length >= 4 ? "review" : w.id),
+                onClick: () => Ga(Et.length >= 1 ? "review" : w.id),
                 children: "Ещё одна задача ▶",
               }),
               (0, p.jsx)("div", {
                 style: { textAlign: "center", fontSize: 14, color: "var(--tx2)", marginTop: 8 },
                 children:
-                  Et.length >= 4
-                    ? "Сначала вернувшиеся ошибки \xB7 " + Math.min(Et.length, B1) + " вопросов"
+                  Et.length >= 1
+                    ? "Сначала вернувшиеся ошибки: " + Math.min(Et.length, B1) + " \xB7 " + B1 + " вопросов"
                     : "3 мин \xB7 7 вопросов \xB7 " + w.ico + " " + w.t,
               }),
             ],
@@ -25525,7 +25524,7 @@ COPY public.orders FROM stdin;
                 ],
               })
             : null,
-          (0, p.jsx)(EXT.rv.WeakCard, { cs: t.rvCs, onOpen: t.rvOpenWeak }), (0, p.jsxs)("div", {
+          (0, p.jsx)(EXT.rv.WeakCard, { cs: t.rvCs, onOpen: t.rvOpenWeak }), (0, p.jsx)(EXT.rv.TopicWeak, { e: e }), (0, p.jsxs)("div", {
             className: "qh",
             style: { display: "flex", justifyContent: "space-between", alignItems: "baseline" },
             children: [
@@ -31574,7 +31573,7 @@ ERROR: Job failed: exit code 1`));
   }
   function YS(t, e) {
     let n = e.steps.map((o, r) => ({ s: o, key: e.id + ":" + r })),
-      s = pv(t.done, t.srs, t.rvh || [], e.id, 2);
+      s = EXT.rv.lessonPick(t, e, (k) => pv(t.done, t.srs, t.rvh || [], e.id, k));
     if (!s.length) return n;
     let a = s.map((o) => ({ s: o.s, rv: { lid: o.key.split(":")[0], n: o.ln, i: o.i, back: o.back }, key: o.key })),
       l = n.slice(),
