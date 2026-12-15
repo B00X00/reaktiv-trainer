@@ -9,7 +9,6 @@
     after: "pg2",
     mod: {
       id: "pg3",
-      open: true,
       t: "По резюме: PostgreSQL глубже",
       ico: "🐘",
       g: ["#2F5D8A", "#4F86B8"],

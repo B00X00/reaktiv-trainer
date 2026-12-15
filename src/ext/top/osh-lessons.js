@@ -8,7 +8,6 @@
     after: "k82",
     mod: {
       id: "osh",
-      open: true,
       t: "По резюме: OpenShift",
       ico: "🎯",
       g: ["#A30000", "#D04A4A"],

@@ -2900,6 +2900,322 @@ IncludeOptional sites-enabled/*.conf
 
 }
 
+/* ext/top/b3-docs.js */
+{
+EXT.docTitles.an3 = "По резюме: Ansible роли";
+EXT.docTitles.app = "По резюме: код приложения";
+EXT.docTitles.hd = "По резюме: hardening";
+EXT.docTitles.my = "По резюме: MySQL";
+EXT.docTitles.st = "По резюме: хранилища";
+const d3 = (c, m, s, syn, fl, ex, look) => EXT.docs.push({ c, m, s, syn, fl, ex, look });
+d3("ansible-galaxy", "an3", "создаёт заготовки ролей Ansible и ставит роли сообщества", "ansible-galaxy init roles/ИМЯ", [["init roles/ИМЯ", "создать структуру роли"], ["install ИМЯ", "поставить роль из Galaxy"]], ["ansible-galaxy init roles/nginx"], "После init в роли есть tasks, handlers, templates, defaults, vars, meta.");
+d3("npm", "app", "менеджер пакетов Node.js: запуск скриптов приложения", "npm run | npm start | npm test | npm ci", [["run", "список скриптов из package.json"], ["start", "запустить приложение"], ["run migrate", "выполнить скрипт migrate"], ["ci", "поставить зависимости строго по package-lock.json"]], ["npm -v"], "Скрипты берутся из раздела scripts в package.json.");
+d3("sshd", "hd", "сервер SSH: проверка и просмотр конфига", "sudo sshd -t | sudo sshd -T", [["-t", "проверить /etc/ssh/sshd_config, тишина значит ошибок нет"], ["-T", "показать итоговые значения параметров"]], ["sudo sshd -t"], "Всегда sshd -t перед reload ssh, чтобы не потерять доступ.");
+d3("mysql", "my", "консольный клиент MySQL", "mysql -e \"ЗАПРОС\"", [["-e \"SHOW DATABASES\"", "список баз"], ["-e \"SHOW REPLICA STATUS\\G\"", "статус репликации"], ["-e \"START REPLICA\"", "запустить репликацию"]], ["mysql -e \"SHOW DATABASES\""], "В статусе реплики смотри два потока Yes и Seconds_Behind_Source.");
+d3("mysqldump", "my", "выгружает базу MySQL в SQL-файл", "mysqldump --single-transaction --routines БАЗА > файл.sql", [["--single-transaction", "целостный дамп без блокировки InnoDB-таблиц"], ["--routines", "добавить хранимые процедуры"]], ["mysqldump --single-transaction shop | tail -1"], "В конце дампа должна быть строка Dump completed.");
+d3("pvs", "st", "физические тома LVM", "sudo pvs", [], ["sudo pvs"], "Диски в группах LVM и свободное место на них.");
+d3("vgs", "st", "группы томов LVM", "sudo vgs", [], ["sudo vgs"], "VFree — сколько места можно отдать томам.");
+d3("lvs", "st", "логические тома LVM", "sudo lvs", [], ["sudo lvs"], "LSize показывает текущий размер тома, VG показывает группу, в которой он лежит.");
+d3("lvextend", "st", "увеличивает логический том LVM", "sudo lvextend -r -L +20G /dev/vg0/ТОМ", [["-L +20G", "на сколько увеличить"], ["-r", "сразу растянуть файловую систему"]], ["sudo lvs"], "Без -r файловая система останется прежнего размера.");
+
+}
+
+/* ext/top/b3-lessons.js */
+{
+// Партия 3 уроков по резюме: хранилища, hardening, Git merge/rebase, деплой, код приложения, MySQL, роли Ansible.
+{
+  const { theory, q, c, x } = EXT.dsl;
+  const saw = (t, re) => EXT.api.z().saw(t, re);
+  const B = () => EXT.b3;
+  const f = (t, p) => { const n = EXT.api.node(t, p); return n && !n.d ? n.c : ""; };
+  const ran = (t, re) => (t.ran || []).some((c) => re.test(c));
+  const mod = (after, id, t, ico, g, sub, ls) => EXT.modules.push({ after, mod: { id, t, ico, g, sub, ls } });
+
+  mod("lx6", "st", "По резюме: хранилища и почта", "💽", ["#5B6B3A", "#87985E"], "LVM, RAID, NFS и SMB, почтовая очередь", [
+    {
+      id: "st-1",
+      t: "LVM, RAID, NFS и почта",
+      goal: "Понимать, как устроены LVM, RAID и сетевые папки, и расширять раздел базы без остановки.",
+      steps: [
+        theory("Как сервер хранит данные", [
+          "LVM — слой между дисками и разделами. Диски (PV, physical volume) объединяют в группу (VG, volume group), а из неё нарезают логические тома (LV), которые можно растягивать на лету. Посмотреть: `sudo pvs`, `sudo vgs`, `sudo lvs`. Расширить том и файловую систему разом: `sudo lvextend -r -L +20G /dev/vg0/pgdata`.",
+          "RAID объединяет диски ради надёжности: RAID1 — зеркало (два одинаковых диска), RAID5/6 — данные с контролем чётности, переживает потерю одного или двух дисков, RAID10 — зеркала с чередованием. Программный RAID в Linux — mdadm, состояние в /proc/mdstat. RAID не бэкап: удалённый файл пропадёт на всех дисках сразу.",
+          "Сетевые папки: NFS — для Linux (/etc/exports на сервере, mount -t nfs на клиенте), SMB (Samba) — общие папки для Windows. Почта на серверах — обычно Postfix: очередь писем смотрят `mailq`, журнал в /var/log/mail.log. Если письма копятся в очереди, причина обычно в DNS (MX) или в блокировке 25 порта.",
+        ], {
+          terms: [["PV / VG / LV", "диск / группа дисков / логический том LVM"], ["lvextend -r", "увеличить том и сразу файловую систему"], ["RAID1 / RAID5 / RAID10", "зеркало / чётность / зеркала с чередованием"], ["NFS / SMB", "сетевые папки для Linux / для Windows"], ["mailq", "очередь неотправленных писем Postfix"]],
+          ex: [{ c: ["df -h", "sudo lvs"], setup: (t) => B().lvm(t), look: "Раздел /var/lib/postgresql занят на 94%, это том pgdata размером 50 ГБ в группе vg0." }],
+        }),
+        q("Что даёт LVM по сравнению с обычными разделами диска?", "Тома можно увеличивать на лету за счёт свободного места в группе", ["Данные автоматически копируются на второй сервер", "Диск начинает работать в два раза быстрее", "Файлы шифруются без пароля"], "Вспомни PV, VG и LV.", "LVM собирает диски в группу и нарезает из неё тома, которые растягивают без переразметки. Копии на другой сервер, скорость и шифрование — это другие технологии."),
+        q("Сервер с RAID1. Пользователь удалил важный файл. RAID поможет?", "Нет, удаление сразу отразится на обоих дисках", ["Да, на втором диске копия останется", "Да, если вынуть один диск", "Да, RAID хранит удалённые файлы 30 дней"], "RAID зеркалит любые изменения, в том числе удаление.", "RAID защищает от поломки диска, а не от ошибок людей. Удаление зеркалится мгновенно, поэтому нужен отдельный бэкап."),
+        q("Письма с сервера не уходят и копятся. Что посмотреть первым?", "mailq и /var/log/mail.log", ["df -h на клиенте", "Настройки Nginx", "Список пользователей в /etc/passwd"], "У почтового сервера есть очередь и журнал.", "mailq покажет застрявшие письма и причину, а mail.log — ответ принимающего сервера. Nginx и пользователи к доставке почты не относятся."),
+        c("Покажи логические тома LVM.", ["sudo lvs", "lvs"], "lvs выводит логические тома, их группу и размер."),
+        x({
+          goal: "Раздел базы /var/lib/postgresql заполнен на 94%. В группе томов vg0 есть свободное место. Увеличь том pgdata на 20 ГБ вместе с файловой системой, без остановки базы, и проверь df -h.",
+          setup: (t) => B().lvm(t),
+          check: (t) => t.lvm.size >= 70 && t.lvm.fs,
+          hints: ["Посмотри df -h и sudo vgs: в vg0 есть свободное место.", "Нужен lvextend с -r, чтобы растянулась и файловая система: sudo lvextend -r -L +20G /dev/vg0/pgdata", "sudo lvextend -r -L +20G /dev/vg0/pgdata; df -h"],
+          sol: ["df -h", "sudo vgs", "sudo lvextend -r -L +20G /dev/vg0/pgdata", "df -h"],
+          bad: ["sudo lvextend -L +20G /dev/vg0/pgdata", "df -h"],
+          why: ["vgs показал свободное место в группе.", "-r растягивает файловую систему сразу, иначе df покажет прежний размер.", "ext4 и xfs можно увеличивать без размонтирования, поэтому база не останавливалась."],
+        }),
+        theory("Как ответить на собесе", ["«Диски под данные ставлю через LVM: когда кончается место, добавляю диск в группу и делаю lvextend -r. Для надёжности RAID1 или RAID10 на mdadm, но бэкап отдельно, RAID его не заменяет. Сетевые папки: NFS для Linux, Samba для Windows. Почту проверяю через mailq и mail.log.»"]),
+      ],
+    },
+  ]);
+
+  mod("sec", "hd", "По резюме: hardening сервера", "🛡️", ["#3D4F5C", "#6B8396"], "SSH без root и паролей, обновления, аудит", [
+    {
+      id: "hd-1",
+      t: "Hardening: SSH, обновления, аудит",
+      goal: "Закрыть вход root и по паролю, не потеряв доступ, и знать базовые меры защиты сервера.",
+      steps: [
+        theory("Что такое hardening", [
+          "Hardening — убрать с сервера всё лишнее и закрыть очевидные дыры. Базовый список: вход по SSH только по ключам и не под root; файрвол пускает только нужные порты; обновления безопасности ставятся сами (unattended-upgrades в Ubuntu, dnf-automatic в RHEL); fail2ban против перебора; лишние службы выключены; у людей и приложений минимальные права (своя учётка, sudo только кому нужно).",
+          "SSH настраивают в /etc/ssh/sshd_config: PermitRootLogin no, PasswordAuthentication no. Главное правило: перед перезапуском проверить конфиг `sudo sshd -t` (тишина — ошибок нет) и не закрывать текущую сессию, пока из второго окна не проверишь вход. Итоговые значения: `sudo sshd -T`. Применить: `sudo systemctl reload ssh`.",
+          "Аудит: auditd пишет, кто что менял (ausearch -k имя, правила в /etc/audit/rules.d), журнал входов — last и /var/log/auth.log, sudo пишет все команды в журнал. Проверку системы по чек-листу делает Lynis.",
+        ], {
+          terms: [["hardening", "закрыть лишнее и очевидные дыры"], ["PermitRootLogin no", "запрет входа под root по SSH"], ["sshd -t", "проверить конфиг SSH до перезапуска"], ["unattended-upgrades", "автоустановка обновлений безопасности"], ["auditd", "журнал действий: кто и что менял"]],
+          ex: [{ c: ["sudo sshd -T"], setup: (t) => B().hd(t), look: "permitrootlogin yes и passwordauthentication yes: под root можно войти, и пароль можно подбирать." }],
+        }),
+        q("Зачем выполнять sshd -t перед перезапуском ssh?", "Если в конфиге ошибка, ssh не поднимется и ты потеряешь доступ", ["Чтобы ускорить перезапуск службы", "Он создаёт новые ключи сервера", "Так требуют для обновления пакетов"], "Что будет с удалённым сервером, если ssh не стартует?", "sshd -t проверяет конфиг без перезапуска. С ошибкой служба не стартует, и на удалённый сервер больше не зайти. Ключи и обновления тут ни при чём."),
+        q("Что из этого лучше всего защищает от перебора паролей по SSH?", "PasswordAuthentication no: вход только по ключам", ["Сменить порт 22 на 2222", "Сделать пароль root длиннее", "Отключить журнал входов"], "Перебирать можно только то, что принимается.", "Без паролей перебирать нечего, остаются ключи. Смена порта только уменьшает шум в логах, длинный пароль всё равно можно подбирать, а без журнала ты просто не увидишь атаку."),
+        q("Где смотреть, кто и что изменил в /etc/passwd, если включён auditd?", "ausearch по ключу правила аудита", ["В /var/log/nginx/access.log", "В выводе df -h", "В crontab -l"], "У auditd своя утилита поиска.", "auditd пишет события по правилам, искать их через ausearch -k ключ. Логи nginx, диски и cron к этому не относятся."),
+        c("Проверь конфиг SSH на ошибки.", ["sudo sshd -t"], "sshd -t проверяет /etc/ssh/sshd_config без перезапуска. Пустой вывод значит, что ошибок нет."),
+        x({
+          goal: "Аудит безопасности: на web01 можно войти под root и по паролю. Запрети вход root и вход по паролю в /etc/ssh/sshd_config, проверь конфиг и примени без обрыва текущих сессий.",
+          setup: (t) => B().hd(t),
+          check: (t) => !!t.hd.applied && /^PermitRootLogin no/m.test(t.hd.applied) && /^PasswordAuthentication no/m.test(t.hd.applied) && t.hd.tested,
+          hints: ["Две строки в /etc/ssh/sshd_config поменять с yes на no, потом sshd -t и reload.", "sudo sed -i 's/PermitRootLogin yes/PermitRootLogin no/' /etc/ssh/sshd_config и так же для PasswordAuthentication.", "sudo sed -i 's/PermitRootLogin yes/PermitRootLogin no/' /etc/ssh/sshd_config; sudo sed -i 's/PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config; sudo sshd -t; sudo systemctl reload ssh"],
+          sol: ["sudo sed -i 's/PermitRootLogin yes/PermitRootLogin no/' /etc/ssh/sshd_config", "sudo sed -i 's/PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config", "sudo sshd -t", "sudo systemctl reload ssh", "sudo sshd -T"],
+          bad: ["sudo sed -i 's/PermitRootLogin yes/PermitRootLogin no/' /etc/ssh/sshd_config", "sudo systemctl reload ssh"],
+          why: ["Без паролей перебор бесполезен, без root атакующему нужен ещё и sudo.", "sshd -t ловит опечатку до того, как она отрежет тебя от сервера.", "reload применяет конфиг, а уже открытые сессии продолжают работать."],
+        }),
+        theory("Как ответить на собесе", ["«Базовый hardening: SSH только по ключам и без root, sshd -t перед reload и проверка входа из второго окна. Файрвол только на нужные порты, fail2ban, автоматические обновления безопасности, лишние службы выключены, минимальные права. Для аудита auditd и журнал sudo.»"]),
+      ],
+    },
+  ]);
+
+  mod("gl", "gt", "По резюме: Git ветки и конфликты", "🌿", ["#B4492E", "#D9774F"], "merge, rebase, stash, конфликты, reset и revert", [
+    {
+      id: "gt-1",
+      t: "merge, rebase, stash и конфликты",
+      goal: "Сливать ветки, решать конфликты, прятать незаконченную работу и понимать разницу merge и rebase.",
+      steps: [
+        theory("Слияние веток", [
+          "`git merge feature` вливает ветку feature в текущую. Если обе ветки поменяли одну строку, будет конфликт: Git помечает файл маркерами. Между <<<<<<< HEAD и ======= твой вариант, между ======= и >>>>>>> feature вариант из ветки. Ты оставляешь правильное, удаляешь маркеры, делаешь `git add файл` и `git commit`. Передумал: `git merge --abort`.",
+          "rebase переносит твои коммиты поверх свежей ветки: `git rebase main` на ветке feature. История становится прямой, но коммиты получают новые хеши. Правило: rebase только для своей ветки, которую ещё никто не забрал; общую историю (main) не переписывают.",
+          "`git stash` прячет незакоммиченные изменения, чтобы переключиться на срочную задачу, `git stash pop` возвращает их. Откат: git revert КОММИТ создаёт новый коммит-отмену (безопасно для общей ветки), git reset --hard двигает ветку назад и стирает изменения (только локально, до push).",
+        ], {
+          terms: [["merge", "влить ветку, сохранив историю"], ["конфликт", "обе ветки поменяли одно место, решает человек"], ["rebase", "переписать свои коммиты поверх другой ветки"], ["stash", "временно спрятать незакоммиченное"], ["revert / reset", "отменить новым коммитом / сдвинуть ветку назад"]],
+          ex: [{ c: ["git branch", "git log --oneline --all"], setup: (t) => B().g3(t, false), look: "Две ветки: в main порт 8080, в feature порт 9090. Обе поменяли app.env." }],
+        }),
+        q("Что делать, когда git merge сообщил CONFLICT в app.env?", "Поправить файл, убрать маркеры, git add и git commit", ["Удалить репозиторий и склонировать заново", "Сделать git push --force", "Ждать, Git сам решит через минуту"], "Git остановился и ждёт решения человека.", "Конфликт решают руками: оставить нужный вариант, удалить маркеры <<<<<<< ======= >>>>>>>, добавить файл и закончить коммитом. Force push и переклонирование уничтожают чужую работу или ничего не решают."),
+        q("Чем rebase отличается от merge?", "rebase переписывает коммиты поверх ветки, merge добавляет коммит слияния", ["rebase удаляет ветку, а merge нет", "merge работает только с GitLab", "Ничем, это одно и то же"], "Подумай, что происходит с историей и хешами.", "merge сохраняет историю как была и добавляет коммит слияния. rebase создаёт новые коммиты поверх другой ветки, история прямая, но хеши меняются, поэтому общие ветки не ребейзят."),
+        q("Ты на середине задачи, а нужно срочно переключиться на main. Коммитить рано. Что сделать?", "git stash, потом после срочной задачи git stash pop", ["git reset --hard и начать задачу заново", "Скопировать файлы на рабочий стол", "git push в main как есть"], "Нужно временно спрятать изменения.", "stash сохраняет незакоммиченное в отдельное место и чистит рабочую папку, pop возвращает. reset --hard сотрёт работу, а push незаконченного в main сломает другим."),
+        c("Покажи спрятанные изменения в stash.", ["git stash list"], "git stash list выводит всё, что спрятано через git stash."),
+        x({
+          goal: "В репозитории ~/shop нужно влить ветку feature в main. Будет конфликт в app.env: правильный порт новый, 9090. Реши конфликт и закончи слияние.",
+          setup: (t) => B().g3(t, false),
+          check: (t) => t.g3.heads.main.some((c) => c.startsWith("m")) && /PORT=9090/.test(f(t, "/home/sasha/shop/app.env")) && !/<<<<<<<|=======|>>>>>>>/.test(f(t, "/home/sasha/shop/app.env")),
+          hints: ["git merge feature, потом cat app.env: увидишь маркеры конфликта.", "Перезапиши файл правильным вариантом: echo PORT=9090 > app.env, затем git add app.env.", "git merge feature; echo PORT=9090 > app.env; git add app.env; git commit -m \"Слить feature: порт 9090\""],
+          sol: ["git merge feature", "cat app.env", "echo PORT=9090 > app.env", "git add app.env", "git commit -m \"Слить feature: порт 9090\"", "git log --oneline --graph"],
+          bad: ["git merge feature", "git add app.env", "git commit -m \"merge\""],
+          why: ["Маркеры показали оба варианта строки.", "Оставили только PORT=9090 и убрали маркеры, иначе конфиг сломан.", "git add помечает конфликт решённым, commit создаёт коммит слияния."],
+        }),
+        theory("Как ответить на собесе", ["«Ветки сливаю через merge request, конфликты решаю руками: оставляю нужный вариант, убираю маркеры, git add и commit. Свою ветку перед MR могу подтянуть rebase на свежий main, общие ветки не переписываю. Для срочного переключения git stash, откат в общей ветке через revert, reset --hard только локально.»"]),
+      ],
+    },
+  ]);
+
+  mod("ga", "dep", "По резюме: деплой без простоя", "🚀", ["#2E5E4E", "#4F8F79"], "миграции и тесты перед перезапуском, blue-green, rolling", [
+    {
+      id: "dep-1",
+      t: "Деплой в два процесса и blue-green",
+      goal: "Выкатывать новую версию так, чтобы сайт не падал: миграции и тесты до переключения, потом быстрый перевод трафика.",
+      steps: [
+        theory("Как выкатывать без простоя", [
+          "Деплой в два процесса: сначала готовим (бэкап, миграции базы, тесты новой версии), и только если всё зелёное, переключаем трафик или перезапускаем приложение. Миграции делают совместимыми назад: старая версия должна работать с новой схемой, иначе в момент переключения что-то упадёт.",
+          "Стратегии. Rolling — обновлять серверы или поды по одному (так делает Kubernetes Deployment). Blue-green — две копии: blue работает, green с новой версией поднята рядом; проверили green и переключили балансировщик, откат — переключить обратно. Canary — пустить на новую версию 5% пользователей, смотреть ошибки, потом всех.",
+          "Blue-green на Nginx: в upstream указан адрес копии. Проверяем green: `curl localhost:8082/health`. Меняем адрес в конфиге, проверяем `sudo nginx -t` и применяем `sudo systemctl reload nginx`: reload не рвёт текущие соединения.",
+        ], {
+          terms: [["rolling", "обновление по одному серверу или поду"], ["blue-green", "две копии, переключение трафика между ними"], ["canary", "новая версия сначала для малой доли пользователей"], ["health check", "адрес, по которому приложение отвечает, что живо"], ["reload", "перечитать конфиг без разрыва соединений"]],
+          ex: [{ c: ["cat /etc/nginx/sites-enabled/portal.conf", "curl localhost:8081/health"], setup: (t) => B().dep(t), look: "Трафик идёт в blue на 8081, версия 1.4.2. Новая версия 1.5.0 лежит в /opt/portal-green." }],
+        }),
+        q("В каком порядке выкатывать версию с миграцией базы?", "Миграция, тесты, потом переключение трафика", ["Переключение трафика, потом миграция", "Тесты после переключения на проде", "Миграция после перезапуска ночью"], "Новая версия ждёт уже обновлённую базу.", "Сначала база готова и тесты зелёные, потом пользователи видят новую версию. Если переключить раньше, новая версия упадёт на отсутствующей колонке."),
+        q("Как откатиться при blue-green, если новая версия сломалась?", "Переключить балансировщик обратно на blue", ["Восстановить сервер из бэкапа", "Пересобрать старую версию с нуля", "Ждать, пока пользователи перестанут жаловаться"], "Старая копия всё ещё запущена.", "Blue никуда не делась, откат — одна правка в балансировщике и reload. Бэкапы и пересборка нужны, когда старой копии нет."),
+        q("Чем rolling отличается от blue-green?", "Rolling обновляет копии по очереди, blue-green держит две полные копии", ["Rolling работает только на Windows", "Blue-green не требует балансировщика", "Это два названия одного и того же"], "Сколько копий новой версии одновременно в каждой схеме?", "Rolling меняет серверы по одному, какое-то время работают обе версии вперемешку. Blue-green поднимает всю новую копию рядом и переключает разом. Балансировщик нужен в обоих случаях."),
+        c("Проверь, что зелёная копия на порту 8082 живая.", ["curl localhost:8082/health", "curl -s localhost:8082/health", "curl http://localhost:8082/health"], "health check отвечает, что приложение запущено и готово принимать запросы."),
+        x({
+          goal: "Выкати версию 1.5.0 портала по схеме blue-green. Зелёная копия запущена на 8082 в /opt/portal-green. Сначала примени миграции и прогони тесты, проверь здоровье green, потом переключи Nginx с 8081 на 8082 без разрыва соединений.",
+          setup: (t) => B().dep(t),
+          check: (t) => t.dep.tests && !!t.dep.reloaded && /127\.0\.0\.1:8082/.test(t.dep.reloaded) && !/8081/.test(t.dep.reloaded) && saw(t, /"color":"green"/),
+          hints: ["Порядок: npm run migrate, npm test, curl localhost:8082/health, потом конфиг Nginx.", "Смени порт: sudo sed -i 's/8081/8082/' /etc/nginx/sites-enabled/portal.conf, затем sudo nginx -t и sudo systemctl reload nginx.", "npm run migrate; npm test; curl localhost:8082/health; sudo sed -i 's/8081/8082/' /etc/nginx/sites-enabled/portal.conf; sudo nginx -t; sudo systemctl reload nginx"],
+          sol: ["npm run migrate", "npm test", "curl localhost:8082/health", "sudo sed -i 's/8081/8082/' /etc/nginx/sites-enabled/portal.conf", "sudo nginx -t", "sudo systemctl reload nginx"],
+          bad: ["sudo sed -i 's/8081/8082/' /etc/nginx/sites-enabled/portal.conf", "sudo systemctl reload nginx"],
+          why: ["Миграции совместимы назад, поэтому blue продолжает работать с новой схемой.", "Тесты и health check — ворота: без них переключать нельзя.", "nginx -t и reload переводят трафик без обрыва, откат — обратная правка."],
+        }),
+        theory("Как ответить на собесе", ["«Деплой в два шага: бэкап, миграции совместимые назад и тесты, и только потом переключение. В Kubernetes это rolling update с readiness-пробами, на виртуалках blue-green через Nginx: поднимаю green, проверяю health, меняю upstream, nginx -t и reload. Откат — переключить обратно.»"]),
+      ],
+    },
+  ]);
+
+  mod("dep", "app", "По резюме: как DevOps читает код приложения", "📦", ["#4A3F6B", "#7768A3"], "package.json, requirements.txt, .env, логи", [
+    {
+      id: "app-1",
+      t: "package.json, requirements, .env и логи",
+      goal: "Без знания языка понять, как приложение запускается, что ему нужно и почему оно не стартует.",
+      steps: [
+        theory("Что смотреть в проекте", [
+          "Node.js: package.json. В scripts написано, как запускать (start), мигрировать (migrate), тестировать (test): `npm run` покажет список, `npm start` запустит. В dependencies — библиотеки, в engines — нужная версия Node. Зависимости ставят `npm ci` (строго по package-lock.json).",
+          "Python: requirements.txt (или pyproject.toml) — список библиотек, ставят pip install -r requirements.txt в виртуальное окружение (python -m venv .venv). Запуск обычно gunicorn или uvicorn, это видно в Dockerfile или в unit-файле systemd.",
+          "Настройки приложение берёт из переменных окружения, часто из файла .env: адрес базы, порт, ключи. .env.example показывает, какие переменные нужны. Если приложение не стартует, первым делом лог: строка с error или fatal почти всегда называет причину (ECONNREFUSED — не достучалось до адреса, EADDRINUSE — порт занят, permission denied — права).",
+        ], {
+          terms: [["package.json", "описание Node.js-приложения: скрипты и зависимости"], ["requirements.txt", "список библиотек Python-приложения"], [".env", "файл с переменными окружения: адрес базы, порты, ключи"], ["ECONNREFUSED", "по этому адресу и порту никто не слушает"]],
+          ex: [{ c: ["cat package.json", "npm run"], setup: (t) => B().app(t), look: "Скрипты start, migrate, test; нужен Node 18 или новее; библиотеки express и pg (драйвер PostgreSQL)." }],
+        }),
+        q("Где у Node.js-приложения написано, какой командой его запускать?", "В package.json, раздел scripts", ["В requirements.txt", "В /etc/hosts", "В README.md всегда"], "npm start берёт команду оттуда.", "scripts в package.json: start, test, migrate. requirements.txt — это Python, /etc/hosts — имена узлов, README может помочь, но не обязателен."),
+        q("В логе приложения: Error: connect ECONNREFUSED 127.0.0.1:5433. Что это значит?", "Приложение стучится на порт 5433, а там никто не слушает", ["Неверный пароль к базе", "Кончилось место на диске", "Приложению не хватает памяти"], "Refused — отказ в соединении.", "ECONNREFUSED значит, что по адресу и порту нет службы. PostgreSQL обычно на 5432, значит, неверный порт в настройках. Неверный пароль дал бы password authentication failed."),
+        q("Зачем в проекте файл .env.example?", "Показать, какие переменные нужны, без настоящих паролей", ["Это резервная копия .env с паролями", "Его читает приложение вместо .env", "Он нужен только Windows"], "example — образец.", ".env.example кладут в git как образец: какие переменные заполнить. Настоящий .env с паролями в git не кладут."),
+        c("Покажи скрипты приложения из package.json.", ["npm run"], "npm run без имени выводит список скриптов из package.json."),
+        x({
+          goal: "Портал в /opt/portal не запускается после переезда базы. Найди причину в логе /var/log/portal/app.log и настройках приложения, исправь и запусти его командой npm start.",
+          setup: (t) => B().app(t),
+          check: (t) => /DB_PORT=5432/.test(f(t, "/opt/portal/.env")) && t.app.up,
+          hints: ["Посмотри лог: sudo tail /var/log/portal/app.log. Ошибка называет адрес и порт.", "Порт берётся из .env: DB_PORT=5433, а PostgreSQL слушает 5432. Сравни с .env.example.", "sed -i 's/DB_PORT=5433/DB_PORT=5432/' .env; npm start"],
+          sol: ["sudo tail /var/log/portal/app.log", "cat .env", "sed -i 's/DB_PORT=5433/DB_PORT=5432/' .env", "npm start"],
+          bad: ["npm start"],
+          why: ["Лог сразу назвал причину: ECONNREFUSED на 5433.", "Порт пришёл из .env, а в .env.example стоит правильный 5432.", "Код приложения трогать не пришлось: DevOps чинит настройки и окружение."],
+        }),
+        theory("Как ответить на собесе", ["«Код на уровне разработчика не пишу, но читаю: в package.json или requirements.txt смотрю, как запускать и какие зависимости, в .env.example — какие переменные нужны. Если не стартует, начинаю с лога: ECONNREFUSED, EADDRINUSE и permission denied почти всегда сразу показывают, что не так с окружением.»"]),
+      ],
+    },
+  ]);
+
+  mod("pg3", "my", "По резюме: MySQL и мониторинг баз", "🐬", ["#00618A", "#E48E00"], "mysqldump, InnoDB, репликация, postgres_exporter", [
+    {
+      id: "my-1",
+      t: "MySQL: дамп и движки",
+      goal: "Делать правильный бэкап MySQL и понимать разницу InnoDB и MyISAM.",
+      steps: [
+        theory("MySQL для админа", [
+          "MySQL и его родня MariaDB — вторая по популярности база после PostgreSQL. Подключение: mysql -u root -p, один запрос из консоли: `mysql -e \"SHOW DATABASES\"`. Права выдают GRANT SELECT, INSERT ON shop.* TO 'app'@'10.20.1.%'.",
+          "Бэкап: `mysqldump --single-transaction --routines shop > shop.sql`. --single-transaction делает целостный снимок без блокировки таблиц (работает для InnoDB), --routines добавляет хранимые процедуры. Восстановить: mysql shop < shop.sql. Последняя строка дампа — Dump completed: значит, файл не оборван.",
+          "Движки таблиц: InnoDB (по умолчанию) — транзакции, блокировки строк, восстановление после сбоя. MyISAM — старый, без транзакций, блокирует всю таблицу и может побиться при сбое питания. Старые MyISAM-таблицы переводят на InnoDB.",
+        ], {
+          terms: [["mysqldump", "выгрузка базы MySQL в SQL-файл"], ["--single-transaction", "целостный дамп без блокировки таблиц"], ["InnoDB", "движок с транзакциями, по умолчанию"], ["MyISAM", "старый движок без транзакций"]],
+          ex: [{ c: ["mysql -e \"SHOW DATABASES\"", "mysql -e \"SELECT table_name, engine FROM information_schema.tables WHERE table_schema = 'shop'\""], look: "База shop: orders на InnoDB, а старая sessions_old на MyISAM." }],
+        }),
+        q("Зачем mysqldump ключ --single-transaction?", "Снять целостный снимок, не блокируя таблицы", ["Выгрузить только одну таблицу", "Сжать дамп в один файл", "Сделать дамп в одну строку"], "Сайт должен работать, пока идёт дамп.", "Для InnoDB --single-transaction открывает транзакцию и выгружает данные на один момент времени, а запись в базу продолжается. Без него дамп либо блокирует таблицы, либо может быть несогласованным."),
+        q("Чем InnoDB лучше MyISAM для таблицы заказов?", "Транзакции и восстановление после сбоя", ["Занимает меньше места на диске всегда", "Не требует индексов", "Работает без пароля"], "Что важно для денег в заказах?", "InnoDB поддерживает транзакции, блокирует строки, а не таблицу, и восстанавливается после сбоя. MyISAM может потерять или побить данные при падении сервера."),
+        q("Как проверить, что дамп не оборвался посередине?", "Посмотреть последнюю строку: Dump completed", ["По размеру: больше 1 МБ значит целый", "По дате создания файла", "Никак, только восстановлением"], "mysqldump пишет отметку в конце.", "Последняя строка -- Dump completed появляется только при успешном завершении. Размер и дата ничего не гарантируют, а полноценная проверка — пробное восстановление на тестовом сервере."),
+        c("Покажи список баз MySQL.", ["mysql -e \"SHOW DATABASES\"", "sudo mysql -e \"SHOW DATABASES\""], "SHOW DATABASES выводит базы на сервере MySQL."),
+        x({
+          goal: "Перед обновлением магазина сделай бэкап базы shop в файл ~/backup/shop.sql так, чтобы сайт не блокировался и процедуры тоже попали в дамп. Проверь, что дамп дописан до конца.",
+          setup: (t) => B().myBk(t),
+          check: (t) => /Dump completed/.test(f(t, "/home/sasha/backup/shop.sql")) && t.my.dumps.some((d) => d.single && d.routines),
+          hints: ["Нужен mysqldump с двумя ключами и перенаправление > в файл.", "mysqldump --single-transaction --routines shop > ~/backup/shop.sql", "mysqldump --single-transaction --routines shop > ~/backup/shop.sql; tail -1 ~/backup/shop.sql"],
+          sol: ["mysql -e \"SHOW DATABASES\"", "mysqldump --single-transaction --routines shop > ~/backup/shop.sql", "tail -1 ~/backup/shop.sql"],
+          bad: ["mysqldump shop > ~/backup/shop.sql"],
+          why: ["--single-transaction не блокирует сайт на время дампа.", "--routines сохраняет процедуры, без них восстановленная база будет неполной.", "Строка Dump completed в конце значит, что файл целый."],
+        }),
+        theory("Как ответить на собесе", ["«MySQL бэкаплю mysqldump --single-transaction --routines, проверяю строку Dump completed и периодически восстанавливаю на тесте. Таблицы держу на InnoDB, MyISAM перевожу. Права даю по GRANT на конкретную базу и подсеть.»"]),
+      ],
+    },
+    {
+      id: "my-2",
+      t: "Репликация MySQL и postgres_exporter",
+      goal: "Проверять репликацию MySQL и отдавать метрики PostgreSQL в Prometheus.",
+      steps: [
+        theory("Репликация и метрики баз", [
+          "Репликация MySQL: основной сервер пишет изменения в binlog, реплика их скачивает (поток IO) и применяет (поток SQL). Проверка: `mysql -e \"SHOW REPLICA STATUS\\G\"`. Нужно Replica_IO_Running: Yes, Replica_SQL_Running: Yes и Seconds_Behind_Source около 0. Запустить: START REPLICA, остановить: STOP REPLICA (в старых версиях SLAVE).",
+          "Если SQL-поток встал с ошибкой (Last_SQL_Error, например Duplicate entry), реплика разошлась с основным: разбираются по тексту ошибки, в тяжёлых случаях реплику пересоздают из свежего дампа.",
+          "PostgreSQL в Prometheus отдаёт postgres_exporter на порту 9187: `curl localhost:9187/metrics`. Важные метрики: pg_up (1 — база доступна), число подключений против max_connections, отставание реплики, размер базы, deadlocks. Для MySQL то же делает mysqld_exporter на 9104. Алерты ставят на pg_up == 0 и на подключения больше 80% от предела.",
+        ], {
+          terms: [["binlog", "журнал изменений MySQL, его читает реплика"], ["IO / SQL поток", "скачивание и применение изменений на реплике"], ["Seconds_Behind_Source", "насколько реплика отстаёт"], ["postgres_exporter", "отдаёт метрики PostgreSQL в Prometheus, порт 9187"], ["pg_up", "метрика: 1 — база доступна"]],
+          ex: [{ c: ["curl -s localhost:9187/metrics | grep pg_up"], look: "pg_up 1: экспортер подключён к базе." }],
+        }),
+        q("SHOW REPLICA STATUS: Replica_IO_Running: Yes, Replica_SQL_Running: No. Что это значит?", "Изменения скачиваются, но не применяются: реплика отстаёт", ["Реплика полностью синхронна", "Основной сервер выключен", "Реплика работает быстрее основного"], "Два потока: скачать и применить.", "IO-поток качает binlog, а SQL-поток стоит, значит, изменения копятся и не применяются. Причина в Last_SQL_Error."),
+        q("Какая метрика postgres_exporter говорит, что база вообще доступна?", "pg_up", ["pg_database_size_bytes", "node_load1", "up{job=\"nginx\"}"], "Метрика из двух слов про «поднята ли».", "pg_up = 1, если экспортер подключился к PostgreSQL. На pg_up == 0 ставят критичный алерт. Размер базы, нагрузка узла и nginx — другое."),
+        q("Для чего алерт «подключений больше 80% от max_connections»?", "Предупредить до того, как новые подключения начнут отклоняться", ["Чтобы сразу перезапускать базу", "Чтобы удалить лишних пользователей", "Это требование лицензии PostgreSQL"], "Что будет, когда лимит кончится?", "При достижении max_connections база отвечает too many clients, и сайт падает. Алерт на 80% даёт время найти утечку соединений или поставить пулер (PgBouncer)."),
+        c("Покажи метрики postgres_exporter.", ["curl localhost:9187/metrics", "curl -s localhost:9187/metrics", "curl http://localhost:9187/metrics"], "postgres_exporter отдаёт метрики в текстовом формате Prometheus по адресу /metrics."),
+        x({
+          goal: "После ночных работ реплика MySQL стоит, а дежурный просит заодно убедиться, что метрики PostgreSQL доходят. Проверь статус репликации, запусти её и убедись, что оба потока работают, а postgres_exporter показывает pg_up 1.",
+          setup: (t) => B().myRepl(t),
+          check: (t) => t.my.replica.io === "Yes" && t.my.replica.sql === "Yes" && saw(t, /^pg_up 1$/m) ,
+          hints: ["Статус: mysql -e \"SHOW REPLICA STATUS\\G\". Оба потока No.", "Запусти: mysql -e \"START REPLICA\", потом снова статус. Метрики: curl -s localhost:9187/metrics | grep pg_up", "mysql -e \"START REPLICA\"; mysql -e \"SHOW REPLICA STATUS\\G\"; curl -s localhost:9187/metrics | grep pg_up"],
+          sol: ["mysql -e \"SHOW REPLICA STATUS\\G\"", "mysql -e \"START REPLICA\"", "mysql -e \"SHOW REPLICA STATUS\\G\"", "curl -s localhost:9187/metrics | grep pg_up"],
+          bad: ["mysql -e \"START REPLICA\""],
+          why: ["Оба потока стояли, отставание NULL: репликацию остановили на время работ и забыли запустить.", "После START REPLICA оба потока Yes, отставание 0.", "pg_up 1 значит, что Prometheus получает метрики базы."],
+        }),
+        theory("Как ответить на собесе", ["«Репликацию MySQL проверяю SHOW REPLICA STATUS: оба потока Yes и малое отставание, при ошибке смотрю Last_SQL_Error. Базы мониторю через postgres_exporter и mysqld_exporter в Prometheus, алерты на pg_up, подключения выше 80% и отставание реплики.»"]),
+      ],
+    },
+  ]);
+
+  mod("an2", "an3", "По резюме: Ansible роли", "🧩", ["#1A1918", "#5A5A5A"], "структура роли, roles:, переменные, tags и limit", [
+    {
+      id: "an3-1",
+      t: "Роли Ansible: структура",
+      goal: "Разложить задачи по роли и подключить её в плейбуке.",
+      steps: [
+        theory("Что такое роль", [
+          "Роль — папка с готовым набором задач под одну цель (nginx, postgresql, node_exporter), которую подключают в разные плейбуки. Заготовку создаёт `ansible-galaxy init roles/nginx`.",
+          "Структура: tasks/main.yml — задачи; handlers/main.yml — обработчики (reload nginx); templates — шаблоны .j2; files — файлы как есть; defaults/main.yml — переменные по умолчанию (самые слабые, их легко переопределить); vars/main.yml — переменные роли (сильные); meta — зависимости.",
+          "В плейбуке роль подключают ключом roles: - hosts: web, roles: - nginx. Ansible ищет её в папке roles рядом с плейбуком. Готовые роли сообщества ставят ansible-galaxy install.",
+        ], {
+          terms: [["роль", "папка с задачами, шаблонами и переменными под одну цель"], ["ansible-galaxy init", "создать заготовку роли"], ["tasks/main.yml", "главный файл задач роли"], ["defaults", "переменные по умолчанию, легко переопределяются"], ["roles:", "подключение ролей в плейбуке"]],
+          ex: [{ c: ["cat site.yml", "ls"], setup: (t) => B().an3a(t), look: "Плейбук уже подключает роль nginx, но папки roles нет, а задачи лежат отдельным файлом tasks-nginx.yml." }],
+        }),
+        q("Где в роли лежат задачи, которые выполнятся первыми?", "tasks/main.yml", ["defaults/main.yml", "meta/main.yml", "templates/main.j2"], "Задачи — tasks.", "Ansible выполняет роль с tasks/main.yml. defaults — переменные, meta — зависимости, templates — шаблоны."),
+        q("Чем defaults отличаются от vars в роли?", "defaults легко переопределить, vars сильнее почти всего", ["defaults работают только в Windows", "vars читаются только при --check", "Разницы нет"], "Подумай о приоритете переменных.", "defaults — самый слабый уровень: group_vars и host_vars их перекрывают. vars роли сильнее inventory, поэтому настраиваемые значения кладут в defaults."),
+        q("Ansible пишет: the role 'nginx' was not found. Что проверить?", "Есть ли папка roles/nginx рядом с плейбуком", ["Установлен ли nginx на сервере", "Открыт ли порт 80", "Правильный ли пароль sudo"], "Ошибка ещё до подключения к серверам.", "Ansible ищет роль в roles рядом с плейбуком (или в roles_path). Это ошибка структуры проекта, до серверов дело не дошло."),
+        c("Создай заготовку роли nginx в папке roles.", ["ansible-galaxy init roles/nginx"], "ansible-galaxy init создаёт папки tasks, handlers, templates, defaults, vars, meta с файлами main.yml."),
+        x({
+          goal: "В ~/ansible3 плейбук site.yml подключает роль nginx, но роли нет, а задачи лежат в tasks-nginx.yml. Создай роль, перенеси задачи в её tasks/main.yml и прогони плейбук на группе web.",
+          setup: (t) => B().an3a(t),
+          check: (t) => /-\s*name:/.test(f(t, "/home/sasha/ansible3/roles/nginx/tasks/main.yml")) && (t.an3.ran || 0) > 0 && saw(t, /web02\s*: ok=2/),
+          hints: ["Сначала заготовка: ansible-galaxy init roles/nginx.", "Перенеси задачи: mv tasks-nginx.yml roles/nginx/tasks/main.yml", "ansible-galaxy init roles/nginx; mv tasks-nginx.yml roles/nginx/tasks/main.yml; ansible-playbook -i hosts.ini site.yml"],
+          sol: ["ansible-galaxy init roles/nginx", "mv tasks-nginx.yml roles/nginx/tasks/main.yml", "ansible-playbook -i hosts.ini site.yml"],
+          bad: ["ansible-playbook -i hosts.ini site.yml"],
+          why: ["ansible-galaxy init дал стандартную структуру роли.", "Задачи роли живут в tasks/main.yml, Ansible ищет их именно там.", "В выводе TASK [nginx : ...]: задачи пришли из роли."],
+        }),
+        theory("Как ответить на собесе", ["«Повторяющиеся вещи выношу в роли: tasks, handlers, templates, defaults. Роль создаю ansible-galaxy init, подключаю через roles: в плейбуке, настраиваемые значения кладу в defaults, чтобы их переопределять в group_vars.»"]),
+      ],
+    },
+    {
+      id: "an3-2",
+      t: "Переменные, tags и limit",
+      goal: "Переопределять переменные роли для группы серверов и безопасно прогонять плейбук на части хостов.",
+      steps: [
+        theory("Переменные и выборочный запуск", [
+          "Переменные роли по умолчанию лежат в defaults/main.yml. Для группы серверов их переопределяют в group_vars/ИМЯ_ГРУППЫ.yml, для одного сервера — в host_vars/ИМЯ.yml. Порядок силы (упрощённо): defaults < group_vars < host_vars < vars роли < -e в командной строке.",
+          "Шаблон templates/portal.conf.j2 подставляет переменные: listen {{ nginx_port }};. Модуль template отрисует его на каждом сервере со своими значениями.",
+          "Выборочный запуск: `ansible-playbook -i hosts.ini site.yml --limit web01` — только на одном сервере (сначала проверить на одном, потом на всех); --tags nginx — только задачи с этим тегом; --check — пробный прогон без изменений, --diff — показать, что поменяется.",
+        ], {
+          terms: [["group_vars", "переменные для группы серверов"], ["host_vars", "переменные для одного сервера"], ["--limit", "запустить только на части хостов"], ["--tags", "выполнить только задачи с тегом"], ["--check", "пробный прогон без изменений"]],
+          ex: [{ c: ["cat roles/nginx/defaults/main.yml", "cat roles/nginx/templates/portal.conf.j2"], setup: (t) => B().an3b(t), look: "По умолчанию nginx_port 80, и шаблон подставляет его в listen." }],
+        }),
+        q("Где задать nginx_port: 8080 только для серверов группы web?", "В group_vars/web.yml", ["В roles/nginx/defaults/main.yml", "В /etc/hosts", "В tasks/main.yml"], "Переменные для группы.", "group_vars/web.yml применяется ко всем хостам группы web и перекрывает defaults роли. Правка defaults изменит значение для всех, кто использует роль."),
+        q("Зачем запускать плейбук сначала с --limit web01?", "Проверить изменения на одном сервере, прежде чем катить на все", ["Чтобы плейбук шёл быстрее на всех серверах", "Без --limit Ansible не подключится", "Чтобы не писать inventory"], "Если ошибся, пострадает один сервер.", "--limit сужает запуск до выбранных хостов. Это страховка: ошибка сломает один сервер, а не весь пул."),
+        q("Что делает ключ --check?", "Показывает, что изменилось бы, ничего не меняя", ["Проверяет синтаксис YAML и выходит", "Перезапускает изменённые службы", "Проверяет пароль sudo"], "Пробный прогон.", "--check выполняет плейбук в режиме «что было бы» и ничего не меняет. Только синтаксис проверяет --syntax-check."),
+        c("Покажи переменные по умолчанию роли nginx.", ["cat roles/nginx/defaults/main.yml"], "defaults/main.yml — переменные роли по умолчанию."),
+        x({
+          goal: "На серверах группы web nginx портала должен слушать 8080, а роль по умолчанию ставит 80. Переопредели переменную для группы web, не трогая роль, и прогони только задачи nginx сначала на web01.",
+          setup: (t) => B().an3b(t),
+          check: (t) => /nginx_port:\s*8080/.test(f(t, "/home/sasha/ansible3/group_vars/web.yml")) && /80\b/.test(f(t, "/home/sasha/ansible3/roles/nginx/defaults/main.yml")) && t.an3.port_web01 === "8080" && ran(t, /--limit web01/),
+          hints: ["Переменные группы — в group_vars/web.yml.", "echo \"nginx_port: 8080\" > group_vars/web.yml, потом запуск с --limit web01 --tags nginx.", "echo \"nginx_port: 8080\" > group_vars/web.yml; ansible-playbook -i hosts.ini site.yml --limit web01 --tags nginx"],
+          sol: ["cat roles/nginx/defaults/main.yml", "echo \"nginx_port: 8080\" > group_vars/web.yml", "ansible-playbook -i hosts.ini site.yml --limit web01 --tags nginx"],
+          bad: ["ansible-playbook -i hosts.ini site.yml --limit web01 --tags nginx"],
+          why: ["group_vars перекрывает defaults роли, сама роль осталась общей.", "--limit web01 — проверка на одном сервере, --tags nginx — только нужные задачи.", "В выводе listen 8080: шаблон взял значение группы."],
+        }),
+        theory("Как ответить на собесе", ["«Значения по умолчанию держу в defaults роли, а различия между окружениями в group_vars и host_vars. Новые изменения сначала гоняю с --check --diff и --limit на одном сервере, потом на всех, а --tags помогает выполнить только нужную часть.»"]),
+      ],
+    },
+  ]);
+}
+
+}
+
 /* ext/top/base-docs.js */
 {
 // Карточки команд, которые уже были в тренажёре, но без страницы в учебнике.
@@ -5014,7 +5330,6 @@ EXT.docs.push({
     after: "mn",
     mod: {
       id: "elk",
-      open: true,
       t: "По резюме: логи в ELK",
       ico: "🦌",
       g: ["#005571", "#00A3A1"],
@@ -5468,7 +5783,6 @@ EXT.docs.push({
     after: "jk",
     mod: {
       id: "ga",
-      open: true,
       t: "По резюме: GitHub Actions",
       ico: "🐙",
       g: ["#24292F", "#57606A"],
@@ -10702,10 +11016,9 @@ EXT.docs.push({
     .replace("sh 'npm test'", "sh 'npm test'\n                sh './migrate.sh --password $DB_PASS'");
 
   EXT.modules.push({
-    after: "gl",
+    after: "gt",
     mod: {
       id: "jk",
-      open: true,
       t: "По резюме: Jenkins",
       ico: "🤵",
       g: ["#7A4E2D", "#A8724A"],
@@ -19190,7 +19503,6 @@ EXT.docTitles.rh = "По резюме: RHEL, firewalld, sysctl";
     after: "rh",
     mod: {
       id: "net3",
-      open: true,
       t: "По резюме: сети сисадмина",
       ico: "🔌",
       g: ["#2E6B5E", "#4E9A88"],
@@ -22567,7 +22879,6 @@ EXT.docs.push({
     after: "k82",
     mod: {
       id: "osh",
-      open: true,
       t: "По резюме: OpenShift",
       ico: "🎯",
       g: ["#A30000", "#D04A4A"],
@@ -29336,7 +29647,6 @@ EXT.docs.push({
     after: "pg2",
     mod: {
       id: "pg3",
-      open: true,
       t: "По резюме: PostgreSQL глубже",
       ico: "🐘",
       g: ["#2F5D8A", "#4F86B8"],
@@ -29779,7 +30089,6 @@ EXT.docs.push({
     after: "sec",
     mod: {
       id: "rh",
-      open: true,
       t: "По резюме: RHEL, firewalld, sysctl",
       ico: "🎩",
       g: ["#8B2E2E", "#B85050"],
@@ -30017,7 +30326,7 @@ EXT.docs.push({
 {
 // Автогенерация: node tools/gen-rv-map.mjs. Руками не править.
 // Карта «где этому учили» для блока «Не получилось? Вернись к уроку»: step (шаг урока), quest (вопрос Повторения, [цель]|[урок-условие]), hide, hard.
-EXT.rvMap = {"step":{"lx1-1:2":"lx1-1:0","lx1-1:3":"lx1-1:0","lx1-1:4":"lx1-1:0","lx1-1:6":"lx1-1:5","lx1-1:7":"lx1-1:5","lx1-1:9":"lx1-1:8","lx1-1:10":"lx1-1:8","lx1-1:11":"lx1-1:8","lx1-2:1":"lx1-2:0","lx1-2:2":"lx1-2:0","lx1-2:3":"lx1-2:0","lx1-2:6":"lx1-2:5","lx1-2:7":"lx1-2:5","lx1-2:8":"lx1-2:5","lx1-2:9":"lx1-2:5","lx1-2:10":"lx1-2:5","lx1-2:11":"lx1-2:5","lx1-3:1":"lx1-3:0","lx1-3:2":"lx1-3:0","lx1-3:4":"lx1-3:0","lx1-3:5":"lx1-3:3","lx1-3:6":"lx1-3:3","lx1-3:7":"lx1-3:3","lx1-3:9":"lx1-3:8","lx1-3:10":"lx1-3:3","lx1-3:11":"lx1-3:8","lx2-1:2":"lx2-1:1","lx2-1:3":"lx2-1:1","lx2-1:4":"lx2-1:1","lx2-1:6":"lx2-1:5","lx2-1:7":"lx2-1:5","lx2-1:8":"lx2-1:5","lx2-1:9":"lx2-1:1","lx2-1:10":"lx2-1:5","lx2-2:1":"lx2-2:6","lx2-2:3":"lx2-2:2","lx2-2:4":"lx2-2:6","lx2-2:7":"lx2-2:2","lx2-2:8":"lx2-2:5","lx2-2:9":"lx2-2:2","lx2-2:10":"lx2-2:5","lx2-2:11":"lx2-2:2","lx2-3:1":"lx2-3:0","lx2-3:2":"lx2-3:0","lx2-3:3":"lx2-3:0","lx2-3:6":"lx2-3:5","lx2-3:7":"lx2-3:0","lx2-3:8":"lx2-3:5","lx2-3:9":"lx2-3:5","lx2-3:10":"lx2-3:5","lx3-1:1":"lx3-1:0","lx3-1:2":"lx3-1:0","lx3-1:5":"lx3-1:4","lx3-1:6":"lx3-1:0","lx3-1:7":"lx3-1:4","lx3-1:8":"lx3-1:4","lx3-1:9":"lx3-1:4","lx3-1:10":"lx3-1:0","lx3-2:1":"lx3-2:0","lx3-2:2":"lx3-2:0","lx3-2:5":"lx3-2:4","lx3-2:6":"lx3-2:3","lx3-2:7":"lx3-2:4","lx3-2:8":"lx3-2:3","lx3-2:9":"lx3-2:4","lx3-2:10":"lx3-2:3","lx3-3:1":"lx3-3:0","lx3-3:2":"lx3-3:0","lx3-3:3":"lx3-3:0","lx3-3:6":"lx3-3:5","lx3-3:7":"lx3-3:5","lx3-3:8":"lx3-3:0","lx3-3:9":"lx3-2:0","lx3-3:10":"lx3-3:0","lx4-1:1":"lx4-1:0","lx4-1:3":"lx4-1:2","lx4-1:4":"lx4-1:2","lx4-1:5":"lx4-1:0","lx4-1:6":"lx4-1:0","lx4-1:7":"lx4-1:0","lx4-1:8":"lx4-1:2","lx4-1:9":"lx4-1:2","lx4-1:10":"lx4-1:0","lx4-2:1":"lx4-2:5","lx4-2:3":"lx4-2:2","lx4-2:4":"lx4-2:5","lx4-2:6":"lx4-2:5","lx4-2:7":"lx4-2:5","lx4-2:8":"lx4-2:5","lx4-2:9":"lx4-2:0","lx4-2:10":"lx4-2:5","lx4-2:11":"lx4-2:2","lx4-3:1":"lx4-3:0","lx4-3:3":"lx4-3:2","lx4-3:4":"lx4-3:0","lx4-3:6":"lx4-3:2","lx4-3:7":"lx4-3:5","lx4-3:8":"lx4-3:5","lx4-3:9":"lx4-3:5","lx4-3:10":"lx4-3:5","lx5-1:1":"lx5-1:0","lx5-1:3":"lx5-1:2","lx5-1:4":"lx5-1:0","lx5-1:6":"lx5-1:5","lx5-1:7":"lx5-1:5","lx5-1:8":"lx5-1:0","lx5-1:9":"lx5-1:0","lx5-1:10":"lx5-1:5","lx5-1:11":"lx5-1:5","lx5-2:1":"lx5-2:0","lx5-2:3":"lx5-2:2","lx5-2:4":"lx5-2:0","lx5-2:6":"lx5-2:5","lx5-2:7":"lx5-2:5","lx5-2:8":"lx5-2:5","lx5-2:9":"lx5-2:0","lx5-2:10":"lx5-2:2","lx5-2:11":"lx5-2:0","lx5-3:1":"lx5-3:0","lx5-3:3":"lx5-3:2","lx5-3:4":"lx5-3:0","lx5-3:6":"lx5-3:5","lx5-3:7":"lx5-3:0","lx5-3:8":"lx5-3:5","lx5-3:9":"lx5-3:5","lx5-3:10":"lx5-3:5","lx5-3:11":"lx5-3:5","lx5-4:1":"lx5-4:0","lx5-4:3":"lx5-4:2","lx5-4:4":"lx5-4:2","lx5-4:6":"lx5-4:5","lx5-4:7":"lx5-4:5","lx5-4:8":"lx5-4:5","lx5-4:9":"lx5-4:5","lx5-4:10":"lx5-4:5","lx5-4:11":"lx5-4:5","lx5-5:1":"lx5-5:0","lx5-5:3":"lx5-5:2","lx5-5:4":"lx5-5:0","lx5-5:6":"lx5-5:2","lx5-5:7":"lx5-5:5","lx5-5:8":"lx5-5:0","lx5-5:9":"lx5-5:5","lx5-5:10":"lx5-5:5","lx5-5:11":"lx5-5:5","lx6-1:1":"lx6-1:0","lx6-1:2":"lx6-1:0","lx6-1:4":"lx6-1:7","lx6-1:5":"lx6-1:3","lx6-1:6":"lx6-1:3","lx6-1:8":"lx6-1:3","lx6-1:9":"lx6-1:3","lx6-1:10":"lx6-1:0","lx6-1:11":"lx6-1:7","lx6-2:1":"lx6-2:0","lx6-2:2":"lx6-2:3","lx6-2:4":"lx6-2:3","lx6-2:5":"lx6-2:3","lx6-2:7":"lx6-2:6","lx6-2:8":"lx6-2:3","lx6-2:9":"lx6-2:3","lx6-2:10":"lx6-2:6","lx6-3:1":"lx6-3:0","lx6-3:2":"lx6-3:0","lx6-3:4":"lx6-3:3","lx6-3:5":"lx6-3:3","lx6-3:6":"lx6-3:0","lx6-3:8":"lx6-3:7","lx6-3:9":"lx6-3:7","lx6-3:10":"lx6-3:7","lx6-4:1":"lx6-4:0","lx6-4:2":"lx6-4:0","lx6-4:4":"lx6-4:3","lx6-4:5":"lx6-4:3","lx6-4:6":"lx6-4:0","lx6-4:8":"lx6-4:7","lx6-4:9":"lx6-4:3","lx6-4:10":"lx3-3:4","lx6-4:11":"lx3-3:4","lx6-5:1":"lx6-5:0","lx6-5:2":"lx6-5:0","lx6-5:4":"lx6-5:3","lx6-5:5":"lx6-5:3","lx6-5:6":"lx6-5:3","lx6-5:8":"lx6-5:7","lx6-5:9":"lx6-5:7","lx6-5:10":"lx6-5:0","lx6-5:11":"lx6-5:7","sh-1:1":"sh-1:0","sh-1:2":"sh-1:0","sh-1:4":"sh-1:3","sh-1:5":"lx1-3:8","sh-1:7":"sh-1:6","sh-1:8":"sh-1:6","sh-1:9":"sh-1:6","sh-2:1":"sh-2:3","sh-2:2":"sh-2:0","sh-2:4":"sh-2:3","sh-2:5":"sh-2:6","sh-2:7":"sh-2:3","sh-2:8":"sh-2:3","sh-2:9":"sh-2:3","sh-3:1":"sh-3:0","sh-3:2":"sh-3:0","sh-3:4":"sh-3:3","sh-3:5":"sh-3:3","sh-3:7":"sh-3:6","sh-3:8":"sh-3:3","sh-3:9":"sh-3:6","sh-4:1":"sh-4:0","sh-4:2":"sh-4:0","sh-4:4":"sh-4:0","sh-4:5":"sh-4:3","sh-4:7":"sh-4:6","sh-4:8":"sh-4:6","sh-4:9":"sh-4:6","sh-5:1":"sh-5:0","sh-5:2":"sh-5:0","sh-5:4":"sh-5:0","sh-5:5":"sh-5:3","sh-5:7":"sh-5:3","sh-5:8":"sh-5:6","sh-5:9":"sh-5:3","sh-5:10":"sh-5:0","os-1:1":"os-1:0","os-1:3":"os-1:2","os-1:4":"os-1:0","os-1:5":"os-1:0","os-1:7":"os-1:0","os-1:8":"os-1:6","os-1:9":"os-1:6","os-2:1":"os-2:0","os-2:3":"os-2:0","os-2:4":"os-2:2","os-2:5":"os-2:2","os-2:7":"os-2:6","os-2:8":"os-2:6","os-2:9":"os-2:6","os-2:10":"os-2:2","os-3:1":"os-3:0","os-3:3":"os-3:2","os-3:4":"os-3:0","os-3:6":"os-3:5","os-3:7":"os-3:0","os-3:8":"os-3:5","os-3:9":"os-3:5","os-3:10":"os-3:2","os-4:1":"os-4:0","os-4:3":"os-4:2","os-4:4":"os-4:0","os-4:5":"os-4:0","os-4:7":"os-4:6","os-4:8":"os-4:0","os-4:9":"os-4:6","os-4:10":"os-4:6","os-4:11":"os-4:6","nt-1:1":"nt-1:0","nt-1:3":"nt-1:2","nt-1:5":"nt-1:4","nt-1:6":"nt-1:4","nt-1:7":"nt-1:4","nt-1:8":"nt-1:4","nt-1:9":"nt-1:4","nt-1:10":"nt-1:4","nt-2:1":"nt-2:4","nt-2:3":"nt-2:2","nt-2:5":"nt-2:4","nt-2:6":"nt-2:4","nt-2:7":"nt-2:4","nt-2:8":"nt-2:4","nt-2:9":"nt-2:4","nt-2:10":"nt-2:0","nt-3:1":"nt-3:0","nt-3:3":"nt-3:2","nt-3:4":"nt-3:2","nt-3:6":"nt-3:0","nt-3:7":"nt-3:5","nt-3:8":"nt-3:5","nt-3:9":"nt-3:5","nt-3:10":"nt-3:5","net2-1:1":"net2-1:0","net2-1:2":"net2-1:0","net2-1:4":"net2-1:3","net2-1:5":"net2-1:3","net2-1:6":"net2-1:0","net2-1:7":"net2-1:3","net2-1:9":"net2-1:8","net2-1:10":"net2-1:3","net2-1:11":"net2-1:3","net2-2:1":"net2-2:0","net2-2:2":"net2-2:8","net2-2:4":"net2-2:3","net2-2:5":"net2-2:0","net2-2:6":"net2-2:3","net2-2:7":"net2-2:3","net2-2:9":"net2-2:0","net2-2:10":"net2-2:8","net2-2:11":"net2-2:8","net2-3:1":"net2-3:0","net2-3:2":"net2-3:0","net2-3:4":"net2-3:3","net2-3:5":"net2-3:3","net2-3:6":"net2-3:3","net2-3:7":"net2-3:3","net2-3:9":"net2-3:8","net2-3:10":"net2-3:0","net2-3:11":"net2-3:8","net2-4:1":"net2-4:0","net2-4:2":"net2-4:0","net2-4:4":"net2-4:3","net2-4:5":"net2-4:8","net2-4:6":"net2-4:3","net2-4:7":"net2-4:3","net2-4:9":"net2-4:3","net2-4:10":"net2-4:8","net2-4:11":"net2-4:3","net2-5:1":"net2-5:0","net2-5:2":"net2-5:0","net2-5:4":"net2-5:3","net2-5:5":"net2-5:3","net2-5:6":"net2-5:3","net2-5:7":"net2-5:3","net2-5:9":"net2-5:0","net2-5:10":"net2-5:8","net2-5:11":"net2-5:0","sec-1:1":"sec-1:0","sec-1:2":"sec-1:0","sec-1:4":"sec-1:0","sec-1:5":"sec-1:3","sec-1:7":"sec-1:6","sec-1:8":"sec-1:6","sec-1:9":"sec-1:0","sec-1:10":"lx1-3:0","sec-2:1":"sec-2:0","sec-2:2":"sec-2:0","sec-2:4":"sec-2:3","sec-2:5":"sec-2:0","sec-2:7":"sec-2:0","sec-2:8":"sec-2:6","sec-2:9":"sec-2:6","sec-2:10":"sec-2:6","sec-3:1":"sec-3:0","sec-3:2":"sec-3:0","sec-3:4":"sec-3:3","sec-3:5":"sec-3:3","sec-3:7":"sec-3:6","sec-3:8":"sec-3:3","sec-3:9":"sec-3:0","sec-3:10":"sec-3:3","sec-4:1":"sec-4:0","sec-4:2":"lx2-3:5","sec-4:4":"sec-4:3","sec-4:5":"sec-4:0","sec-4:7":"lx2-2:2","sec-4:8":"sec-4:6","sec-4:9":"sec-4:6","sec-4:10":"sec-4:3","sec-5:1":"sec-5:0","sec-5:2":"sec-5:0","sec-5:4":"sec-5:3","sec-5:5":"sec-5:3","sec-5:7":"sec-5:6","sec-5:8":"sec-5:6","sec-5:9":"sec-5:3","sec-5:10":"sec-5:6","rh-1:1":"rh-1:0","rh-1:2":"rh-1:0","rh-1:4":"rh-1:3","rh-1:5":"rh-1:3","rh-1:6":"rh-1:3","rh-1:7":"rh-1:3","rh-2:1":"rh-2:0","rh-2:2":"rh-2:0","rh-2:4":"rh-2:3","rh-2:5":"rh-2:0","rh-2:6":"rh-2:0","rh-2:7":"rh-2:0","rh-3:1":"rh-3:0","rh-3:2":"rh-3:0","rh-3:4":"rh-3:3","rh-3:5":"rh-3:3","rh-3:6":"rh-3:3","rh-3:7":"rh-3:0","net3-1:1":"net3-1:0","net3-1:2":"net3-1:0","net3-1:4":"net3-1:3","net3-1:5":"net3-1:3","net3-1:6":"net3-1:3","net3-1:7":"net3-1:0","net3-2:1":"net3-2:0","net3-2:2":"net3-2:0","net3-2:4":"net3-2:3","net3-2:5":"net3-2:3","net3-2:6":"net3-2:3","net3-2:7":"net3-2:0","net3-3:1":"net3-3:0","net3-3:2":"net3-3:0","net3-3:4":"net3-3:3","net3-3:5":"net3-3:3","net3-3:6":"net3-3:3","net3-3:7":"net3-3:0","net3-4:1":"net3-4:0","net3-4:2":"net3-4:0","net3-4:4":"net3-4:3","net3-4:5":"net3-4:0","net3-4:6":"net3-4:3","net3-4:7":"net3-4:3","win-1:1":"win-1:0","win-1:2":"win-1:0","win-1:4":"win-1:3","win-1:5":"win-1:0","win-1:6":"win-1:3","win-1:7":"win-1:3","win-2:1":"win-2:0","win-2:2":"win-2:8","win-2:4":"win-2:3","win-2:5":"win-2:3","win-2:6":"win-2:3","win-2:7":"win-2:0","win-3:1":"win-3:0","win-3:2":"win-3:0","win-3:4":"win-3:3","win-3:5":"win-3:0","win-3:6":"win-3:3","win-3:7":"win-3:0","win-4:1":"win-4:0","win-4:2":"win-4:0","win-4:4":"win-4:3","win-4:5":"win-4:3","win-4:6":"win-4:3","win-4:7":"win-4:0","win-5:1":"win-5:0","win-5:2":"win-5:0","win-5:4":"win-5:3","win-5:5":"win-5:3","win-5:6":"win-5:3","win-5:7":"win-5:0","dk-1:1":"dk-1:0","dk-1:3":"dk-1:0","dk-1:5":"dk-1:4","dk-1:6":"dk-1:4","dk-1:7":"dk-1:2","dk-1:8":"dk-1:0","dk-1:9":"dk-1:4","dk-1:10":"dk-1:2","dk-2:1":"dk-2:0","dk-2:3":"dk-2:2","dk-2:4":"dk-2:2","dk-2:6":"dk-2:5","dk-2:7":"dk-2:5","dk-2:8":"dk-2:2","dk-2:9":"dk-2:5","dk-2:10":"dk-2:5","dk-3:1":"dk-3:0","dk-3:3":"dk-3:5","dk-3:4":"dk-3:2","dk-3:6":"dk-3:5","dk-3:7":"dk-3:5","dk-3:8":"dk-3:5","dk-3:9":"dk-3:5","dk-3:10":"dk-3:2","dk2-1:1":"dk2-1:0","dk2-1:3":"dk2-1:2","dk2-1:4":"dk-1:0","dk2-1:6":"dk2-1:5","dk2-1:7":"dk2-1:5","dk2-1:8":"dk2-1:5","dk2-1:9":"lx3-3:4","dk2-1:10":"dk2-1:2","dk2-2:1":"dk2-2:0","dk2-2:3":"dk2-2:2","dk2-2:4":"dk-3:2","dk2-2:6":"dk2-2:5","dk2-2:7":"dk2-2:5","dk2-2:8":"dk2-2:2","dk2-2:9":"dk2-2:2","dk2-2:10":"dk2-2:2","dk2-3:1":"dk2-3:0","dk2-3:3":"dk2-3:2","dk2-3:4":"dk2-3:2","dk2-3:6":"dk2-3:5","dk2-3:7":"dk2-3:5","dk2-3:8":"dk2-3:2","dk2-3:9":"dk2-3:2","dk2-3:10":"dk2-3:5","dk2-4:1":"dk2-4:0","dk2-4:3":"dk2-4:5","dk2-4:4":"dk2-4:0","dk2-4:6":"dk2-4:0","dk2-4:7":"dk2-4:2","dk2-4:8":"dk2-4:2","dk2-4:9":"dk2-4:5","dk2-4:10":"dk2-4:5","dk2-5:1":"dk2-5:0","dk2-5:3":"dk2-5:2","dk2-5:4":"dk2-5:0","dk2-5:6":"dk2-5:5","dk2-5:7":"dk2-5:5","dk2-5:8":"dk2-5:5","dk2-5:9":"dk2-5:2","dk2-5:10":"dk2-5:5","ng-1:1":"ng-1:2","ng-1:3":"ng-1:2","ng-1:5":"ng-1:4","ng-1:6":"lx6-5:7","ng-1:7":"ng-1:2","ng-1:8":"ng-1:4","ng-1:9":"ng-1:2","ng-1:10":"ng-1:2","ng-1:11":"ng-1:2","ng-2:1":"ng-2:0","ng-2:2":"ng-2:0","ng-2:4":"ng-2:3","ng-2:5":"ng-2:3","ng-2:7":"ng-2:6","ng-2:8":"ng-2:3","ng-2:9":"ng-2:3","ng-2:10":"ng-2:3","ng-2:11":"ng-2:3","ng-3:1":"ng-3:0","ng-3:2":"ng-3:0","ng-3:4":"ng-3:3","ng-3:5":"ng-3:0","ng-3:7":"ng-3:6","ng-3:8":"ng-3:3","ng-3:9":"ng-3:0","ng-3:10":"ng-3:0","ng-3:11":"ng-3:0","ng2-1:1":"ng2-1:0","ng2-1:2":"ng2-1:0","ng2-1:4":"ng2-1:3","ng2-1:5":"ng2-1:3","ng2-1:6":"ng2-1:3","ng2-1:7":"ng2-1:3","ng2-1:9":"ng2-1:8","ng2-1:10":"ng2-1:8","ng2-2:1":"ng2-2:0","ng2-2:2":"ng2-2:7","ng2-2:4":"ng2-2:3","ng2-2:5":"ng2-2:3","ng2-2:6":"ng2-2:0","ng2-2:8":"ng2-2:0","ng2-2:9":"ng2-2:7","ng2-2:10":"ng2-2:0","ng2-3:1":"ng2-3:0","ng2-3:2":"ng2-3:0","ng2-3:4":"ng2-3:3","ng2-3:5":"ng2-3:0","ng2-3:7":"ng2-3:6","ng2-3:8":"lx3-2:3","ng2-3:9":"ng2-3:3","ng2-3:10":"ng2-3:3","ng2-4:1":"ng2-4:0","ng2-4:2":"ng2-4:0","ng2-4:4":"ng2-4:3","ng2-4:5":"ng2-4:3","ng2-4:7":"ng2-4:6","ng2-4:8":"ng2-4:3","ng2-4:9":"ng2-4:0","ng2-4:10":"ng2-4:3","ap-1:1":"ap-1:0","ap-1:2":"ap-1:0","ap-1:4":"ap-1:3","ap-1:5":"ap-1:3","ap-1:6":"ap-1:3","ap-1:8":"ap-1:7","ap-1:9":"ap-1:7","ap-1:10":"ap-1:7","ap-2:1":"ap-2:6","ap-2:2":"ap-2:0","ap-2:4":"ap-2:3","ap-2:5":"ap-2:3","ap-2:7":"ap-2:6","ap-2:8":"ap-2:6","ap-2:9":"ap-2:6","ap-2:10":"ap-2:3","ap-3:1":"ap-3:0","ap-3:3":"ap-3:2","ap-3:4":"ap-3:2","ap-3:6":"ap-3:5","ap-3:7":"ap-3:2","ap-3:8":"ap-3:5","ap-3:9":"ap-3:2","ap-3:10":"ap-3:5","pg-1:1":"pg-1:0","pg-1:2":"pg-1:0","pg-1:4":"pg-1:3","pg-1:5":"pg-1:3","pg-1:7":"pg-1:6","pg-1:8":"pg-1:6","pg-1:9":"pg-1:6","pg-1:10":"pg-1:6","pg-1:11":"pg-1:3","pg-2:1":"pg-2:3","pg-2:2":"pg-2:0","pg-2:4":"pg-2:0","pg-2:5":"pg-2:3","pg-2:7":"pg-2:6","pg-2:8":"pg-2:6","pg-2:9":"pg-2:6","pg-2:10":"pg-2:6","pg-2:11":"pg-2:6","pg-3:1":"pg-3:0","pg-3:2":"pg-3:0","pg-3:4":"pg-3:3","pg-3:5":"pg-3:3","pg-3:7":"pg-3:6","pg-3:8":"lx1-3:3","pg-3:9":"pg-3:6","pg-3:10":"pg-3:3","pg-3:11":"pg-3:0","pg2-1:1":"pg2-1:0","pg2-1:2":"pg2-1:0","pg2-1:4":"pg2-1:3","pg2-1:5":"pg2-1:3","pg2-1:7":"pg2-1:6","pg2-1:8":"pg2-1:3","pg2-1:9":"pg2-1:6","pg2-1:10":"pg2-1:6","pg2-2:1":"pg2-2:0","pg2-2:2":"pg2-2:0","pg2-2:4":"pg2-2:6","pg2-2:5":"pg2-2:0","pg2-2:7":"pg2-2:6","pg2-2:8":"pg2-2:0","pg2-2:9":"pg2-2:3","pg2-2:10":"pg2-2:3","pg2-3:1":"pg2-3:0","pg2-3:2":"pg2-3:0","pg2-3:4":"pg2-3:3","pg2-3:5":"pg2-3:0","pg2-3:7":"pg2-3:0","pg2-3:8":"pg2-3:0","pg2-3:9":"pg2-3:3","pg2-3:10":"pg2-3:3","pg2-4:1":"pg2-4:0","pg2-4:2":"pg2-4:0","pg2-4:4":"pg2-4:0","pg2-4:5":"pg2-4:0","pg2-4:7":"pg2-4:3","pg2-4:8":"pg2-4:6","pg2-4:9":"pg2-4:3","pg2-4:10":"pg2-4:6","pg2-5:1":"pg2-5:0","pg2-5:2":"pg2-5:0","pg2-5:4":"pg2-5:0","pg2-5:5":"pg2-5:3","pg2-5:7":"pg2-5:3","pg2-5:8":"pg2-5:6","pg2-5:9":"pg2-5:6","pg2-5:10":"pg2-5:6","pg3-1:1":"pg3-1:0","pg3-1:2":"pg3-1:0","pg3-1:3":"pg3-1:0","pg3-1:4":"pg3-1:0","pg3-1:5":"pg3-1:0","pg3-2:1":"pg3-2:0","pg3-2:2":"pg3-2:0","pg3-2:4":"pg3-2:0","pg3-2:5":"pg3-2:3","pg3-2:6":"pg3-2:0","pg3-3:1":"pg3-3:0","pg3-3:2":"pg3-3:0","pg3-3:3":"pg3-3:0","pg3-3:4":"pg3-3:0","pg3-3:5":"pg3-3:0","ci-1:1":"ci-1:0","ci-1:2":"ci-1:0","ci-1:4":"ci-1:3","ci-1:5":"ci-1:0","ci-1:7":"ci-1:6","ci-1:8":"ci-1:6","ci-1:9":"ci-1:6","ci-1:10":"ci-1:6","ci-1:11":"ci-1:0","ci-2:1":"ci-2:0","ci-2:2":"ci-2:0","ci-2:4":"ci-2:3","ci-2:5":"ci-2:3","ci-2:7":"ci-2:3","ci-2:8":"ci-2:3","ci-2:9":"ci-2:3","ci-2:10":"ci-2:3","ci-2:11":"ci-2:6","ci-3:1":"ci-3:0","ci-3:2":"ci-3:0","ci-3:4":"ci-3:3","ci-3:5":"ci-3:3","ci-3:7":"ci-3:6","ci-3:8":"ci-3:3","ci-3:9":"ci-3:0","ci-3:10":"ci-3:6","ci-3:11":"ci-3:6","gl-1:1":"gl-1:0","gl-1:3":"gl-1:2","gl-1:4":"gl-1:2","gl-1:5":"gl-1:0","gl-1:7":"gl-1:6","gl-1:8":"gl-1:6","gl-1:9":"gl-1:0","gl-1:10":"gl-1:6","gl-2:1":"gl-2:2","gl-2:3":"gl-2:2","gl-2:4":"gl-2:2","gl-2:5":"gl-2:6","gl-2:7":"gl-2:6","gl-2:8":"gl-2:6","gl-2:9":"gl-2:2","gl-2:10":"gl-2:6","gl-3:1":"gl-3:0","gl-3:3":"gl-3:2","gl-3:4":"gl-3:2","gl-3:5":"gl-3:0","gl-3:7":"gl-3:6","gl-3:8":"gl-3:6","gl-3:9":"gl-3:6","gl-3:10":"gl-1:6","gl-4:1":"gl-4:2","gl-4:3":"gl-4:2","gl-4:4":"gl-4:2","gl-4:5":"gl-4:2","gl-4:7":"gl-4:6","gl-4:8":"gl-4:6","gl-4:9":"gl-4:6","gl-4:10":"gl-1:6","gl-5:1":"gl-5:0","gl-5:3":"gl-5:2","gl-5:4":"gl-5:2","gl-5:6":"gl-5:5","gl-5:7":"gl-5:5","gl-5:8":"gl-5:0","gl-5:9":"gl-5:5","jk-1:1":"jk-1:0","jk-1:2":"jk-1:0","jk-1:4":"jk-1:3","jk-1:5":"jk-1:3","jk-1:6":"jk-1:3","jk-1:7":"jk-1:3","jk-2:1":"jk-2:0","jk-2:2":"jk-2:0","jk-2:4":"jk-2:3","jk-2:5":"jk-2:3","jk-2:6":"jk-2:3","jk-2:7":"jk-2:3","jk-3:1":"jk-3:0","jk-3:2":"jk-3:0","jk-3:4":"jk-3:3","jk-3:5":"jk-3:0","jk-3:6":"jk-3:3","jk-3:7":"jk-3:3","jk-4:1":"jk-4:0","jk-4:2":"jk-4:0","jk-4:4":"jk-4:0","jk-4:5":"jk-4:3","jk-4:6":"jk-4:3","jk-4:7":"jk-4:0","ga-1:1":"ga-1:0","ga-1:2":"ga-1:0","ga-1:3":"ga-1:0","ga-1:4":"ga-1:0","ga-1:5":"ga-1:0","ga-2:1":"ga-2:0","ga-2:2":"ga-2:0","ga-2:3":"ga-2:0","ga-2:4":"ga-2:0","ga-2:5":"ga-2:0","ga-3:1":"ga-3:0","ga-3:2":"ga-3:0","ga-3:3":"ga-3:0","ga-3:4":"ga-1:0","ga-3:5":"lx3-3:4","an-1:2":"an-1:1","an-1:3":"an-1:1","an-1:4":"an-1:1","an-1:5":"an-1:1","an-1:6":"an-1:1","an-1:8":"an-1:7","an-1:9":"lx3-1:4","an-1:10":"an-1:1","an-1:11":"an-1:1","an-2:1":"an-2:8","an-2:2":"an-2:0","an-2:3":"an-2:5","an-2:4":"an-2:0","an-2:6":"an-2:5","an-2:7":"an-2:8","an-2:9":"an-2:8","an-2:10":"an-2:8","an-2:11":"an-2:5","an-3:1":"an-3:0","an-3:2":"an-3:0","an-3:3":"an-3:0","an-3:4":"an-3:5","an-3:6":"an-3:0","an-3:7":"an-3:8","an-3:9":"an-3:8","an-3:10":"an-3:0","an-3:11":"an-3:0","an2-1:1":"an2-1:0","an2-1:3":"an2-1:2","an2-1:4":"an2-1:2","an2-1:6":"an2-1:0","an2-1:7":"an2-1:0","an2-1:8":"an2-1:5","an2-1:9":"an2-1:0","an2-1:10":"an2-1:5","an2-1:11":"an2-1:5","an2-2:1":"an2-2:2","an2-2:3":"an2-2:2","an2-2:4":"an2-2:0","an2-2:6":"an2-2:2","an2-2:7":"an2-2:2","an2-2:8":"an2-2:5","an2-2:9":"an2-2:0","an2-2:10":"an-1:0","an2-2:11":"an2-2:5","an2-3:1":"an2-3:0","an2-3:3":"an2-3:2","an2-3:4":"an2-3:2","an2-3:6":"lx5-5:0","an2-3:7":"an2-3:5","an2-3:8":"an2-3:2","an2-3:9":"an2-3:2","an2-3:10":"an-1:0","an2-3:11":"an2-3:5","an2-4:1":"an2-4:2","an2-4:3":"an2-4:2","an2-4:4":"lx1-3:3","an2-4:6":"an2-4:0","an2-4:7":"an2-4:0","an2-4:8":"an2-4:5","an2-4:9":"an2-4:2","an2-4:10":"an-1:0","an2-4:11":"an2-4:5","an2-5:1":"an2-5:0","an2-5:3":"an2-5:2","an2-5:4":"an2-5:5","an2-5:6":"an2-5:5","an2-5:7":"an2-5:5","an2-5:8":"an2-5:5","an2-5:9":"an2-5:2","an2-5:10":"an-1:0","an2-5:11":"an2-5:5","mn-1:1":"mn-1:5","mn-1:2":"mn-1:8","mn-1:3":"mn-1:5","mn-1:4":"mn-1:5","mn-1:6":"mn-1:5","mn-1:7":"mn-1:5","mn-1:9":"mn-1:8","mn-1:10":"mn-1:0","mn-1:11":"mn-1:5","mn-2:1":"mn-2:5","mn-2:2":"mn-2:0","mn-2:3":"mn-2:0","mn-2:4":"mn-2:0","mn-2:6":"mn-2:5","mn-2:7":"mn-2:0","mn-2:9":"mn-2:8","mn-2:10":"mn-2:8","mn-2:11":"mn-2:0","mn-3:1":"mn-3:5","mn-3:2":"mn-3:5","mn-3:3":"mn-3:8","mn-3:4":"mn-3:0","mn-3:6":"mn-3:5","mn-3:7":"mn-3:5","mn-3:9":"mn-3:8","mn-3:10":"mn-3:8","mn-3:11":"mn-3:8","elk-1:1":"elk-1:0","elk-1:2":"elk-1:0","elk-1:3":"elk-1:0","elk-1:4":"elk-1:0","elk-1:5":"elk-1:0","elk-2:1":"elk-2:0","elk-2:2":"elk-2:0","elk-2:3":"elk-2:0","elk-2:4":"elk-2:0","elk-2:5":"elk-2:0","elk-3:1":"elk-3:0","elk-3:2":"elk-3:0","elk-3:3":"elk-3:0","elk-3:4":"elk-3:0","elk-3:5":"elk-3:0","kf-1:1":"kf-1:0","kf-1:3":"kf-1:0","kf-1:4":"kf-1:2","kf-1:5":"kf-1:2","kf-1:7":"kf-1:2","kf-1:8":"kf-1:6","kf-1:9":"kf-1:0","kf-1:10":"kf-1:2","kf-2:1":"kf-2:0","kf-2:3":"kf-2:2","kf-2:4":"kf-2:6","kf-2:5":"kf-2:0","kf-2:7":"kf-2:6","kf-2:8":"kf-2:2","kf-2:9":"kf-2:6","kf-2:10":"kf-2:6","kf-3:1":"kf-3:0","kf-3:3":"kf-3:2","kf-3:4":"kf-3:2","kf-3:5":"kf-3:2","kf-3:7":"kf-3:2","kf-3:8":"kf-3:6","kf-3:9":"kf-3:2","kf-3:10":"kf-3:6","kf-4:1":"kf-4:0","kf-4:3":"kf-4:2","kf-4:4":"kf-4:0","kf-4:5":"kf-4:2","kf-4:7":"kf-4:0","kf-4:8":"kf-4:2","kf-4:9":"kf-4:0","kf-4:10":"kf-4:0","kf-4:11":"kf-4:6","k8-1:1":"k8-1:0","k8-1:2":"k8-1:0","k8-1:3":"k8-1:0","k8-1:4":"k8-1:0","k8-1:6":"k8-1:0","k8-1:7":"k8-1:0","k8-1:9":"k8-1:8","k8-1:10":"k8-1:8","k8-1:11":"k8-1:8","k8-2:1":"k8-2:0","k8-2:2":"k8-2:0","k8-2:3":"k8-2:0","k8-2:4":"k8-2:0","k8-2:6":"k8-2:0","k8-2:7":"k8-2:5","k8-2:9":"k8-2:0","k8-2:10":"k8-2:0","k8-2:11":"k8-2:8","k8-3:1":"k8-3:5","k8-3:2":"k8-3:0","k8-3:3":"k8-3:0","k8-3:4":"k8-3:0","k8-3:6":"k8-3:0","k8-3:7":"k8-3:5","k8-3:9":"k8-3:0","k8-3:10":"k8-3:5","k8-3:11":"k8-3:0","k82-1:1":"k82-1:0","k82-1:3":"k82-1:2","k82-1:4":"k82-1:2","k82-1:5":"k82-1:6","k82-1:7":"k82-1:6","k82-1:8":"k82-1:6","k82-1:9":"k82-1:6","k82-1:10":"k82-1:2","k82-1:11":"k82-1:6","k82-2:1":"k82-2:0","k82-2:3":"k82-2:2","k82-2:4":"k82-2:2","k82-2:5":"k82-2:2","k82-2:7":"k82-2:6","k82-2:8":"k82-2:6","k82-2:9":"k82-2:0","k82-2:10":"k82-2:0","k82-2:11":"k82-2:6","k82-3:1":"k82-3:0","k82-3:3":"k82-3:0","k82-3:4":"k82-3:0","k82-3:6":"k82-3:2","k82-3:7":"k82-3:2","k82-3:8":"k82-3:5","k82-3:9":"k82-3:2","k82-3:10":"k82-3:5","k82-3:11":"k82-3:0","k82-4:1":"k82-4:0","k82-4:3":"k82-4:2","k82-4:4":"k82-4:0","k82-4:5":"k82-4:2","k82-4:6":"k82-4:2","k82-4:7":"k82-4:2","k82-4:8":"k8-1:5","k82-4:9":"k82-4:2","k82-4:10":"k82-4:0","k82-5:1":"k82-5:0","k82-5:3":"k82-5:2","k82-5:4":"k82-5:0","k82-5:6":"k82-5:2","k82-5:7":"k82-5:0","k82-5:8":"k82-5:2","k82-5:9":"k82-5:2","k82-5:10":"k82-5:2","k82-5:11":"k82-5:5","osh-1:1":"osh-1:0","osh-1:2":"osh-1:0","osh-1:3":"osh-1:0","osh-1:4":"osh-1:0","osh-1:5":"osh-1:0","osh-2:1":"osh-2:0","osh-2:2":"osh-2:0","osh-2:3":"osh-2:0","osh-2:4":"osh-2:0","osh-2:5":"osh-2:0","biz-1:1":"biz-1:0","biz-1:3":"biz-1:2","biz-1:4":"biz-1:2","biz-1:5":"biz-1:2","biz-1:7":"biz-1:6","biz-1:8":"biz-1:2","biz-1:9":"biz-1:6","biz-1:10":"biz-1:2","biz-2:1":"biz-2:0","biz-2:3":"biz-2:2","biz-2:4":"biz-2:2","biz-2:5":"biz-2:2","biz-2:7":"biz-2:6","biz-2:8":"biz-2:2","biz-2:9":"biz-2:2","biz-2:10":"biz-2:2","biz-2:11":"biz-2:2","biz-3:1":"biz-3:0","biz-3:3":"biz-3:2","biz-3:4":"biz-3:2","biz-3:5":"biz-3:6","biz-3:7":"biz-3:0","biz-3:8":"biz-3:2","biz-3:9":"biz-3:2","biz-3:10":"biz-3:2","biz-4:1":"biz-4:6","biz-4:3":"biz-4:2","biz-4:4":"biz-4:0","biz-4:5":"biz-4:0","biz-4:7":"biz-4:6","biz-4:8":"biz-4:6","biz-4:9":"biz-4:6","biz-4:10":"biz-4:2","biz-5:1":"biz-5:2","biz-5:3":"biz-5:2","biz-5:4":"biz-5:2","biz-5:5":"biz-5:2","biz-5:7":"biz-5:6","biz-5:8":"biz-5:2","biz-5:9":"biz-5:2","biz-5:10":"biz-5:6","iv-1:1":"iv-1:0","iv-1:3":"iv-1:0","iv-1:4":"iv-1:0","iv-1:5":"nt-1:2","iv-1:7":"iv-1:2","iv-1:8":"iv-1:0","iv-1:9":"iv-1:2","iv-1:10":"iv-1:2","iv-2:1":"iv-2:0","iv-2:3":"iv-2:0","iv-2:4":"iv-2:0","iv-2:5":"iv-2:2","iv-2:7":"iv-2:6","iv-2:8":"iv-2:2","iv-2:9":"iv-2:2","iv-2:10":"iv-2:2","iv-3:1":"iv-3:0","iv-3:3":"iv-3:2","iv-3:4":"iv-3:0","iv-3:5":"iv-3:0","iv-3:7":"iv-3:0","iv-3:8":"iv-3:2","iv-3:9":"iv-3:2","iv-3:10":"iv-3:2","iv-4:1":"iv-4:0","iv-4:3":"iv-4:0","iv-4:4":"iv-4:0","iv-4:5":"iv-4:2","iv-4:7":"iv-4:6","iv-4:8":"iv-4:0","iv-4:9":"iv-4:0","iv-4:10":"iv-4:2","iv-5:1":"iv-5:0","iv-5:3":"iv-5:2","iv-5:4":"iv-5:0","iv-5:5":"iv-5:0","iv-5:7":"iv-5:6","iv-5:8":"iv-5:0","iv-5:9":"iv-5:6","iv-5:10":"iv-5:6","hm-1:2":"hm-1:0","hm-1:3":"hm-1:0","hm-1:5":"hm-1:0","hm-1:7":"hm-1:0","hm-1:8":"hm-1:0","hm-1:9":"hm-1:0","hm-1:10":"hm-1:0","hm-1:11":"hm-1:0","hm-2:1":"hm-2:0","hm-2:2":"hm-2:0","hm-2:3":"hm-2:0","hm-2:4":"hm-2:0","hm-2:7":"hm-2:0","hm-2:8":"hm-2:0","hm-2:9":"hm-2:0","hm-2:10":"hm-2:0","hm-3:1":"hm-3:0","hm-3:3":"hm-3:0","hm-3:5":"hm-3:0","hm-3:6":"hm-3:0","hm-3:7":"hm-3:0","hm-3:9":"hm-3:0","hm-3:10":"hm-3:0","hm-3:11":"hm-3:0"},"quest":{"lx0":"lx3-1:0|lx3-1","lx1":"lx4-3:0|lx4-3","lx2":"lx4-3:0|lx4-3","lx3":"lx6-5:3|lx6-5","lx4":"lx6-2:3|lx6-2","lx5":"lx4-2:0|lx4-2","lx6":"lx3-2:3|lx3-2","lx7":"lx3-2:0|lx3-2","lx8":"lx2-2:2|lx2-2","lx9":"lx2-3:0|lx2-3","lx10":"pg2-2:0|pg2-2","lx11":"lx2-3:5|lx2-3","lx12":"lx3-3:4|lx3-3","lx13":"lx4-3:0|lx4-3","lx-n0":"lx4-3:0|lx4-3","lx-n1":"lx3-1:0|lx3-1","lx-n2":"lx3-3:0|lx3-3","lx-n3":"lx3-2:0|lx3-2","lx-n4":"lx5-1:5|lx5-1","lx-n5":"lx3-2:3|lx3-2","lx-n6":"lx2-3:5|lx2-3","lx-n7":"lx2-2:2|lx2-2","lx-n8":"lx3-3:0|lx3-3","lx-n9":"lx3-2:3|lx3-2","lx-n10":"lx4-3:0|lx4-3","lx-n11":"lx3-3:0|lx3-3","nt0":"nt-1:0|nt-1","nt1":"net2-1:8|net2-1","nt2":"net2-1:0|net2-1","nt3":"net2-2:0|net2-2","nt4":"nt-1:2|nt-1","nt5":"net2-4:0|net2-4","nt6":"net2-4:0|net2-4","nt7":"os-4:6|os-4","nt8":"rh-1:3|rh-1","nt9":"sec-3:3|sec-3","nt10":"nt-1:0|nt-1","nt11":"nt-1:0|nt-1","nt12":"net2-3:0|net2-3","nt13":"net2-1:0|net2-1","nt-n0":"nt-1:0|nt-1","nt-n1":"nt-1:0|nt-1","nt-n2":"net2-4:0|net2-4","nt-n3":"nt-1:2|nt-1","nt-n4":"os-4:6|os-4","nt-n5":"net2-2:0|net2-2","nt-n6":"net2-3:0|net2-3","nt-n7":"rh-2:3|rh-2","nt-n8":"nt-1:2|nt-1","nt-n9":"net2-4:0|net2-4","nt-n10":"os-4:6|os-4","nt-n11":"rh-1:3|rh-1","nt-n12":"net2-4:0|net2-4","dk0":"dk-1:0|dk-1","dk1":"dk2-1:5|dk2-1","dk2":"dk2-1:2|dk2-1","dk3":"dk-2:0|dk-2","dk4":"dk-2:5|dk-2","dk5":"dk2-3:0|dk2-3","dk6":"dk2-4:0|dk2-4","dk7":"dk2-1:2|dk2-1","dk8":"dk2-1:5|dk2-1","dk9":"dk2-4:2|dk2-4","dk10":"dk-1:0|dk-1","dk11":"dk-1:2|dk-2","dk12":"dk2-3:5|dk2-3","dk-n0":"dk-1:0|dk-1","dk-n1":"dk-2:2|dk-2","dk-n2":"dk-1:0|dk-1","dk-n3":"dk2-1:5|dk2-1","dk-n4":"dk2-1:2|dk2-1","dk-n5":"dk-3:5|dk-3","dk-n6":"dk-1:2|dk-2","dk-n7":"dk2-3:2|dk2-3","dk-n8":"dk-2:2|dk-2","dk-n9":"dk2-1:5|dk2-1","dk-n10":"dk-1:2|dk-2","dk-n11":"dk2-1:5|dk2-1","dk-n12":"dk-1:2|dk-2","ng0":"ng-1:2|ng-1","ng1":"ng-1:4|ng-1","ng2":"ng-1:2|ng-1","ng3":"ng-1:2|ng-1","ng4":"ng2-3:6|ng2-3","ng5":"ng-1:2|ng-1","ng6":"ng-2:0|ng-2","ng7":"ng-3:0|ng-3","ng8":"ng-3:0|ng-3","ng9":"ng-1:2|ng-1","ng10":"ng-3:6|ng-3","ng11":"ng-3:3|ng-3","ng-n0":"ng-1:2|ng-1","ng-n1":"ng2-3:3|ng2-3","ng-n2":"ng2-3:6|ng2-3","ng-n3":"ng-3:3|ng-3","ng-n4":"ng-1:2|ng-1","ng-n5":"ng-3:6|ng-3","ng-n6":"ng-2:0|ng-2","ng-n7":"ng-3:0|ng-3","ng-n8":"ng-1:4|ng-1","ng-n9":"ng-1:2|ng-1","ng-n10":"ng-2:0|ng-2","ng-n11":"ng-3:0|ng-3","ng-n12":"ng-3:0|ng-3","ci0":"ci-1:0|ci-1","ci1":"ci-1:0|ci-1","ci2":"gl-3:0|gl-3","ci3":"gl-3:2|gl-3","ci4":"gl-3:2|gl-3","ci5":"gl-4:2|gl-4","ci6":"ci-2:0|ci-2","ci7":"ci-3:3|ci-3","ci8":"gl-5:2|gl-5","ci9":"gl-3:0|gl-3","ci10":"gl-3:2|gl-3","ci11":"gl-3:6|gl-3","ci12":"ci-1:3|ci-1","ci13":"ci-3:0|ci-3","ci-n0":"ci-1:3|ci-1","ci-n1":"ci-2:3|ci-2","ci-n2":"gl-4:2|gl-4","ci-n3":"ci-1:3|ci-1","ci-n4":"ci-1:3|ci-1","ci-n5":"ci-1:3|ci-1","ci-n6":"gl-4:6|gl-4","ci-n7":"ci-3:3|ci-3","ci-n8":"ci-2:6|ci-2","ci-n9":"ci-1:0|ci-1","ci-n10":"ci-1:0|ci-1","ci-n11":"gl-2:2|gl-2","ci-n12":"ci-3:6|ci-3","mn0":"mn-1:0|mn-1","mn1":"mn-1:0|mn-1","mn2":"mn-2:8|mn-2","mn3":"mn-1:0|mn-1","mn4":"mn-1:8|mn-1","mn5":"mn-2:5|mn-2","mn6":"mn-2:8|mn-2","mn7":"mn-2:0|mn-2","mn8":"mn-2:5|mn-2","mn9":"mn-2:5|mn-2","mn10":"mn-1:5|mn-1","mn11":"mn-1:5|mn-1","mn-n0":"mn-1:0|mn-1","mn-n1":"mn-1:5|mn-1","mn-n2":"mn-1:8|mn-1","mn-n3":"mn-2:5|mn-2","mn-n4":"mn-2:0|mn-2","mn-n5":"mn-2:8|mn-2","mn-n6":"mn-2:0|mn-2","mn-n7":"mn-3:0|mn-3","mn-n8":"mn-1:8|mn-1","mn-n9":"mn-1:5|mn-1","mn-n10":"mn-1:0|mn-1","mn-n11":"mn-1:8|mn-1","pg0":"pg-2:3|pg-2","pg1":"pg2-3:0|pg2-3","pg2":"pg-3:0|pg-3","pg3":"pg2-3:3|pg2-3","pg4":"pg-2:0|pg-2","pg5":"pg-2:0|pg-2","pg6":"pg2-2:3|pg2-2","pg7":"pg-1:3|pg-1","pg8":"pg2-1:3|pg2-1","pg9":"pg-1:3|pg-1","pg10":"pg-2:3|pg-2","pg11":"pg2-4:0|pg2-4","pg-n0":"pg-1:0|pg-1","pg-n1":"pg-2:0|pg-2","pg-n2":"pg-2:0|pg-2","pg-n3":"pg-2:0|pg-2","pg-n4":"pg2-2:3|pg2-2","pg-n5":"pg-2:3|pg-2","pg-n6":"pg-2:0|pg-2","pg-n7":"pg2-3:0|pg2-3","pg-n8":"pg-2:3|pg-2","pg-n9":"pg-1:3|pg-1","pg-n10":"pg-2:3|pg-2","pg-n11":"pg-2:0|pg-2","an0":"an-2:0|an-2","an1":"an2-1:0|an2-1","an2":"an2-2:0|an2-2","an3":"an2-3:2|an2-3","an4":"an-1:0|an-1","an5":"an2-3:0|an2-3","an6":"an-2:5|an-2","an7":"an2-3:2|an2-3","an8":"an-1:0|an-1","an9":"an2-5:2|an2-5","an10":"an2-2:2|an2-2","an11":"an2-2:2|an2-2","an-n0":"an-2:0|an-2","an-n1":"an-1:0|an-1","an-n2":"an-2:0|an-2","an-n3":"an-2:5|an-2","an-n4":"an2-2:2|an2-2","an-n5":"an2-1:5|an2-1","an-n6":"an2-3:2|an2-3","an-n7":"an-2:5|an-2","an-n8":"an-1:0|an-1","an-n9":"an-2:0|an-2","an-n10":"an2-5:2|an2-5","an-n11":"an-2:5|an-2","k80":"k8-1:0|k8-1","k81":"k8-1:0|k8-1","k82":"k82-1:0|k82-1","k83":"k82-2:2|k82-2","k84":"k82-5:0|k82-5","k85":"k8-3:8|k8-3","k86":"k82-5:0|k82-5","k87":"k8-2:0|k8-2","k88":"k82-1:0|k82-1","k89":"k8-2:0|k8-2","k810":"k8-1:5|k8-1","k811":"k82-1:0|k82-1","k8-n0":"k8-1:0|k8-1","k8-n1":"k8-1:5|k8-1","k8-n2":"k8-1:5|k8-1","k8-n3":"k8-1:5|k8-1","k8-n4":"k8-1:5|k82-2","k8-n5":"k82-2:2|k82-2","k8-n6":"k8-3:8|k8-3","k8-n7":"k8-2:0|k8-2","k8-n8":"k8-3:8|k8-3","k8-n9":"k8-1:5|k8-1","k8-n10":"k8-1:5|k8-1","k8-n11":"k8-3:8|k8-3"},"hide":["nt8","nt-n7","nt-n11","lx12","lx-n4","dk8","dk-n9","dk11","dk-n6","dk-n12","dk-n2","ng7","ng-n11","ng-n12","ng-n3","pg-n6"],"hard":{"disk":{"log":"lx3-3:0","df":"lx4-3:0","du":"lx4-3:0","freed":"lx4-3:2","restarted":"lx3-2:3","verified":"os-4:6"},"nginx":{"st":"lx3-2:0","tested0":"ng-1:2","seen":"lx1-3:3","fixed":"lx3-3:4","tested":"ng-1:2","started":"lx3-2:3","verified":"os-4:6"},"docker":{"ps":"dk-1:0","logs":"dk-1:4","env":"lx1-3:3","fixed":"lx3-3:4","up":"dk-1:2","verified":"os-4:2"},"backup":{"st":"lx3-2:0","ls":"lx1-1:5","fixed":"lx2-2:2","ran":"lx3-2:3","verified":"pg-3:0"},"ci":{"status":"ci-1:0","trace":"ci-1:0","onDb":"lx3-2:0","pgst":"lx3-2:0","started":"lx3-2:3","enabled":"lx3-2:3","retried":"ci-1:0","verified":"os-4:6"},"_vpn":"hm-1:4","_bastion":"hm-1:4","_host":"lx3-2:0"}};
+EXT.rvMap = {"step":{"lx1-1:2":"lx1-1:0","lx1-1:3":"lx1-1:0","lx1-1:4":"lx1-1:0","lx1-1:6":"lx1-1:5","lx1-1:7":"lx1-1:5","lx1-1:9":"lx1-1:8","lx1-1:10":"lx1-1:8","lx1-1:11":"lx1-1:8","lx1-2:1":"lx1-2:0","lx1-2:2":"lx1-2:0","lx1-2:3":"lx1-2:0","lx1-2:6":"lx1-2:5","lx1-2:7":"lx1-2:5","lx1-2:8":"lx1-2:5","lx1-2:9":"lx1-2:5","lx1-2:10":"lx1-2:5","lx1-2:11":"lx1-2:5","lx1-3:1":"lx1-3:0","lx1-3:2":"lx1-3:0","lx1-3:4":"lx1-3:0","lx1-3:5":"lx1-3:3","lx1-3:6":"lx1-3:3","lx1-3:7":"lx1-3:3","lx1-3:9":"lx1-3:8","lx1-3:10":"lx1-3:3","lx1-3:11":"lx1-3:8","lx2-1:2":"lx2-1:1","lx2-1:3":"lx2-1:1","lx2-1:4":"lx2-1:1","lx2-1:6":"lx2-1:5","lx2-1:7":"lx2-1:5","lx2-1:8":"lx2-1:5","lx2-1:9":"lx2-1:1","lx2-1:10":"lx2-1:5","lx2-2:1":"lx2-2:6","lx2-2:3":"lx2-2:2","lx2-2:4":"lx2-2:6","lx2-2:7":"lx2-2:2","lx2-2:8":"lx2-2:5","lx2-2:9":"lx2-2:2","lx2-2:10":"lx2-2:5","lx2-2:11":"lx2-2:2","lx2-3:1":"lx2-3:0","lx2-3:2":"lx2-3:0","lx2-3:3":"lx2-3:0","lx2-3:6":"lx2-3:5","lx2-3:7":"lx2-3:0","lx2-3:8":"lx2-3:5","lx2-3:9":"lx2-3:5","lx2-3:10":"lx2-3:5","lx3-1:1":"lx3-1:0","lx3-1:2":"lx3-1:0","lx3-1:5":"lx3-1:4","lx3-1:6":"lx3-1:0","lx3-1:7":"lx3-1:4","lx3-1:8":"lx3-1:4","lx3-1:9":"lx3-1:4","lx3-1:10":"lx3-1:0","lx3-2:1":"lx3-2:0","lx3-2:2":"lx3-2:0","lx3-2:5":"lx3-2:4","lx3-2:6":"lx3-2:3","lx3-2:7":"lx3-2:4","lx3-2:8":"lx3-2:3","lx3-2:9":"lx3-2:4","lx3-2:10":"lx3-2:3","lx3-3:1":"lx3-3:0","lx3-3:2":"lx3-3:0","lx3-3:3":"lx3-3:0","lx3-3:6":"lx3-3:5","lx3-3:7":"lx3-3:5","lx3-3:8":"lx3-3:0","lx3-3:9":"lx3-2:0","lx3-3:10":"lx3-3:0","lx4-1:1":"lx4-1:0","lx4-1:3":"lx4-1:2","lx4-1:4":"lx4-1:2","lx4-1:5":"lx4-1:0","lx4-1:6":"lx4-1:0","lx4-1:7":"lx4-1:0","lx4-1:8":"lx4-1:2","lx4-1:9":"lx4-1:2","lx4-1:10":"lx4-1:0","lx4-2:1":"lx4-2:5","lx4-2:3":"lx4-2:2","lx4-2:4":"lx4-2:5","lx4-2:6":"lx4-2:5","lx4-2:7":"lx4-2:5","lx4-2:8":"lx4-2:5","lx4-2:9":"lx4-2:0","lx4-2:10":"lx4-2:5","lx4-2:11":"lx4-2:2","lx4-3:1":"lx4-3:0","lx4-3:3":"lx4-3:2","lx4-3:4":"lx4-3:0","lx4-3:6":"lx4-3:2","lx4-3:7":"lx4-3:5","lx4-3:8":"lx4-3:5","lx4-3:9":"lx4-3:5","lx4-3:10":"lx4-3:5","lx5-1:1":"lx5-1:0","lx5-1:3":"lx5-1:2","lx5-1:4":"lx5-1:0","lx5-1:6":"lx5-1:5","lx5-1:7":"lx5-1:5","lx5-1:8":"lx5-1:0","lx5-1:9":"lx5-1:0","lx5-1:10":"lx5-1:5","lx5-1:11":"lx5-1:5","lx5-2:1":"lx5-2:0","lx5-2:3":"lx5-2:2","lx5-2:4":"lx5-2:0","lx5-2:6":"lx5-2:5","lx5-2:7":"lx5-2:5","lx5-2:8":"lx5-2:5","lx5-2:9":"lx5-2:0","lx5-2:10":"lx5-2:2","lx5-2:11":"lx5-2:0","lx5-3:1":"lx5-3:0","lx5-3:3":"lx5-3:2","lx5-3:4":"lx5-3:0","lx5-3:6":"lx5-3:5","lx5-3:7":"lx5-3:0","lx5-3:8":"lx5-3:5","lx5-3:9":"lx5-3:5","lx5-3:10":"lx5-3:5","lx5-3:11":"lx5-3:5","lx5-4:1":"lx5-4:0","lx5-4:3":"lx5-4:2","lx5-4:4":"lx5-4:2","lx5-4:6":"lx5-4:5","lx5-4:7":"lx5-4:5","lx5-4:8":"lx5-4:5","lx5-4:9":"lx5-4:5","lx5-4:10":"lx5-4:5","lx5-4:11":"lx5-4:5","lx5-5:1":"lx5-5:0","lx5-5:3":"lx5-5:2","lx5-5:4":"lx5-5:0","lx5-5:6":"lx5-5:2","lx5-5:7":"lx5-5:5","lx5-5:8":"lx5-5:0","lx5-5:9":"lx5-5:5","lx5-5:10":"lx5-5:5","lx5-5:11":"lx5-5:5","lx6-1:1":"lx6-1:0","lx6-1:2":"lx6-1:0","lx6-1:4":"lx6-1:7","lx6-1:5":"lx6-1:3","lx6-1:6":"lx6-1:3","lx6-1:8":"lx6-1:3","lx6-1:9":"lx6-1:3","lx6-1:10":"lx6-1:0","lx6-1:11":"lx6-1:7","lx6-2:1":"lx6-2:0","lx6-2:2":"lx6-2:3","lx6-2:4":"lx6-2:3","lx6-2:5":"lx6-2:3","lx6-2:7":"lx6-2:6","lx6-2:8":"lx6-2:3","lx6-2:9":"lx6-2:3","lx6-2:10":"lx6-2:6","lx6-3:1":"lx6-3:0","lx6-3:2":"lx6-3:0","lx6-3:4":"lx6-3:3","lx6-3:5":"lx6-3:3","lx6-3:6":"lx6-3:0","lx6-3:8":"lx6-3:7","lx6-3:9":"lx6-3:7","lx6-3:10":"lx6-3:7","lx6-4:1":"lx6-4:0","lx6-4:2":"lx6-4:0","lx6-4:4":"lx6-4:3","lx6-4:5":"lx6-4:3","lx6-4:6":"lx6-4:0","lx6-4:8":"lx6-4:7","lx6-4:9":"lx6-4:3","lx6-4:10":"lx3-3:4","lx6-4:11":"lx3-3:4","lx6-5:1":"lx6-5:0","lx6-5:2":"lx6-5:0","lx6-5:4":"lx6-5:3","lx6-5:5":"lx6-5:3","lx6-5:6":"lx6-5:3","lx6-5:8":"lx6-5:7","lx6-5:9":"lx6-5:7","lx6-5:10":"lx6-5:0","lx6-5:11":"lx6-5:7","sh-1:1":"sh-1:0","sh-1:2":"sh-1:0","sh-1:4":"sh-1:3","sh-1:5":"lx1-3:8","sh-1:7":"sh-1:6","sh-1:8":"sh-1:6","sh-1:9":"sh-1:6","sh-2:1":"sh-2:3","sh-2:2":"sh-2:0","sh-2:4":"sh-2:3","sh-2:5":"sh-2:6","sh-2:7":"sh-2:3","sh-2:8":"sh-2:3","sh-2:9":"sh-2:3","sh-3:1":"sh-3:0","sh-3:2":"sh-3:0","sh-3:4":"sh-3:3","sh-3:5":"sh-3:3","sh-3:7":"sh-3:6","sh-3:8":"sh-3:3","sh-3:9":"sh-3:6","sh-4:1":"sh-4:0","sh-4:2":"sh-4:0","sh-4:4":"sh-4:0","sh-4:5":"sh-4:3","sh-4:7":"sh-4:6","sh-4:8":"sh-4:6","sh-4:9":"sh-4:6","sh-5:1":"sh-5:0","sh-5:2":"sh-5:0","sh-5:4":"sh-5:0","sh-5:5":"sh-5:3","sh-5:7":"sh-5:3","sh-5:8":"sh-5:6","sh-5:9":"sh-5:3","sh-5:10":"sh-5:0","os-1:1":"os-1:0","os-1:3":"os-1:2","os-1:4":"os-1:0","os-1:5":"os-1:0","os-1:7":"os-1:0","os-1:8":"os-1:6","os-1:9":"os-1:6","os-2:1":"os-2:0","os-2:3":"os-2:0","os-2:4":"os-2:2","os-2:5":"os-2:2","os-2:7":"os-2:6","os-2:8":"os-2:6","os-2:9":"os-2:6","os-2:10":"os-2:2","os-3:1":"os-3:0","os-3:3":"os-3:2","os-3:4":"os-3:0","os-3:6":"os-3:5","os-3:7":"os-3:0","os-3:8":"os-3:5","os-3:9":"os-3:5","os-3:10":"os-3:2","os-4:1":"os-4:0","os-4:3":"os-4:2","os-4:4":"os-4:0","os-4:5":"os-4:0","os-4:7":"os-4:6","os-4:8":"os-4:0","os-4:9":"os-4:6","os-4:10":"os-4:6","os-4:11":"os-4:6","st-1:1":"st-1:0","st-1:2":"st-1:0","st-1:3":"st-1:0","st-1:4":"st-1:0","st-1:5":"st-1:0","nt-1:1":"nt-1:0","nt-1:3":"nt-1:2","nt-1:5":"nt-1:4","nt-1:6":"nt-1:4","nt-1:7":"nt-1:4","nt-1:8":"nt-1:4","nt-1:9":"nt-1:4","nt-1:10":"nt-1:4","nt-2:1":"nt-2:4","nt-2:3":"nt-2:2","nt-2:5":"nt-2:4","nt-2:6":"nt-2:4","nt-2:7":"nt-2:4","nt-2:8":"nt-2:4","nt-2:9":"nt-2:4","nt-2:10":"nt-2:0","nt-3:1":"nt-3:0","nt-3:3":"nt-3:2","nt-3:4":"nt-3:2","nt-3:6":"nt-3:0","nt-3:7":"nt-3:5","nt-3:8":"nt-3:5","nt-3:9":"nt-3:5","nt-3:10":"nt-3:5","net2-1:1":"net2-1:0","net2-1:2":"net2-1:0","net2-1:4":"net2-1:3","net2-1:5":"net2-1:3","net2-1:6":"net2-1:0","net2-1:7":"net2-1:3","net2-1:9":"net2-1:8","net2-1:10":"net2-1:3","net2-1:11":"net2-1:3","net2-2:1":"net2-2:0","net2-2:2":"net2-2:8","net2-2:4":"net2-2:3","net2-2:5":"net2-2:0","net2-2:6":"net2-2:3","net2-2:7":"net2-2:3","net2-2:9":"net2-2:0","net2-2:10":"net2-2:8","net2-2:11":"net2-2:8","net2-3:1":"net2-3:0","net2-3:2":"net2-3:0","net2-3:4":"net2-3:3","net2-3:5":"net2-3:3","net2-3:6":"net2-3:3","net2-3:7":"net2-3:3","net2-3:9":"net2-3:8","net2-3:10":"net2-3:0","net2-3:11":"net2-3:8","net2-4:1":"net2-4:0","net2-4:2":"net2-4:0","net2-4:4":"net2-4:3","net2-4:5":"net2-4:8","net2-4:6":"net2-4:3","net2-4:7":"net2-4:3","net2-4:9":"net2-4:3","net2-4:10":"net2-4:8","net2-4:11":"net2-4:3","net2-5:1":"net2-5:0","net2-5:2":"net2-5:0","net2-5:4":"net2-5:3","net2-5:5":"net2-5:3","net2-5:6":"net2-5:3","net2-5:7":"net2-5:3","net2-5:9":"net2-5:0","net2-5:10":"net2-5:8","net2-5:11":"net2-5:0","sec-1:1":"sec-1:0","sec-1:2":"sec-1:0","sec-1:4":"sec-1:0","sec-1:5":"sec-1:3","sec-1:7":"sec-1:6","sec-1:8":"sec-1:6","sec-1:9":"sec-1:0","sec-1:10":"lx1-3:0","sec-2:1":"sec-2:0","sec-2:2":"sec-2:0","sec-2:4":"sec-2:3","sec-2:5":"sec-2:0","sec-2:7":"sec-2:0","sec-2:8":"sec-2:6","sec-2:9":"sec-2:6","sec-2:10":"sec-2:6","sec-3:1":"sec-3:0","sec-3:2":"sec-3:0","sec-3:4":"sec-3:3","sec-3:5":"sec-3:3","sec-3:7":"sec-3:6","sec-3:8":"sec-3:3","sec-3:9":"sec-3:0","sec-3:10":"sec-3:3","sec-4:1":"sec-4:0","sec-4:2":"lx2-3:5","sec-4:4":"sec-4:3","sec-4:5":"sec-4:0","sec-4:7":"lx2-2:2","sec-4:8":"sec-4:6","sec-4:9":"sec-4:6","sec-4:10":"sec-4:3","sec-5:1":"sec-5:0","sec-5:2":"sec-5:0","sec-5:4":"sec-5:3","sec-5:5":"sec-5:3","sec-5:7":"sec-5:6","sec-5:8":"sec-5:6","sec-5:9":"sec-5:3","sec-5:10":"sec-5:6","hd-1:1":"hd-1:0","hd-1:2":"hd-1:0","hd-1:3":"hd-1:0","hd-1:4":"hd-1:0","hd-1:5":"hd-1:0","rh-1:1":"rh-1:0","rh-1:2":"rh-1:0","rh-1:4":"rh-1:3","rh-1:5":"rh-1:3","rh-1:6":"rh-1:3","rh-1:7":"rh-1:3","rh-2:1":"rh-2:0","rh-2:2":"rh-2:0","rh-2:4":"rh-2:3","rh-2:5":"rh-2:0","rh-2:6":"rh-2:0","rh-2:7":"rh-2:0","rh-3:1":"rh-3:0","rh-3:2":"rh-3:0","rh-3:4":"rh-3:3","rh-3:5":"rh-3:3","rh-3:6":"rh-3:3","rh-3:7":"rh-3:0","net3-1:1":"net3-1:0","net3-1:2":"net3-1:0","net3-1:4":"net3-1:3","net3-1:5":"net3-1:3","net3-1:6":"net3-1:3","net3-1:7":"net3-1:0","net3-2:1":"net3-2:0","net3-2:2":"net3-2:0","net3-2:4":"net3-2:3","net3-2:5":"net3-2:3","net3-2:6":"net3-2:3","net3-2:7":"net3-2:0","net3-3:1":"net3-3:0","net3-3:2":"net3-3:0","net3-3:4":"net3-3:3","net3-3:5":"net3-3:3","net3-3:6":"net3-3:3","net3-3:7":"net3-3:0","net3-4:1":"net3-4:0","net3-4:2":"net3-4:0","net3-4:4":"net3-4:3","net3-4:5":"net3-4:0","net3-4:6":"net3-4:3","net3-4:7":"net3-4:3","win-1:1":"win-1:0","win-1:2":"win-1:0","win-1:4":"win-1:3","win-1:5":"win-1:0","win-1:6":"win-1:3","win-1:7":"win-1:3","win-2:1":"win-2:0","win-2:2":"win-2:8","win-2:4":"win-2:3","win-2:5":"win-2:3","win-2:6":"win-2:3","win-2:7":"win-2:0","win-3:1":"win-3:0","win-3:2":"win-3:0","win-3:4":"win-3:3","win-3:5":"win-3:0","win-3:6":"win-3:3","win-3:7":"win-3:0","win-4:1":"win-4:0","win-4:2":"win-4:0","win-4:4":"win-4:3","win-4:5":"win-4:3","win-4:6":"win-4:3","win-4:7":"win-4:0","win-5:1":"win-5:0","win-5:2":"win-5:0","win-5:4":"win-5:3","win-5:5":"win-5:3","win-5:6":"win-5:3","win-5:7":"win-5:0","dk-1:1":"dk-1:0","dk-1:3":"dk-1:0","dk-1:5":"dk-1:4","dk-1:6":"dk-1:4","dk-1:7":"dk-1:2","dk-1:8":"dk-1:0","dk-1:9":"dk-1:4","dk-1:10":"dk-1:2","dk-2:1":"dk-2:0","dk-2:3":"dk-2:2","dk-2:4":"dk-2:2","dk-2:6":"dk-2:5","dk-2:7":"dk-2:5","dk-2:8":"dk-2:2","dk-2:9":"dk-2:5","dk-2:10":"dk-2:5","dk-3:1":"dk-3:0","dk-3:3":"dk-3:5","dk-3:4":"dk-3:2","dk-3:6":"dk-3:5","dk-3:7":"dk-3:5","dk-3:8":"dk-3:5","dk-3:9":"dk-3:5","dk-3:10":"dk-3:2","dk2-1:1":"dk2-1:0","dk2-1:3":"dk2-1:2","dk2-1:4":"dk-1:0","dk2-1:6":"dk2-1:5","dk2-1:7":"dk2-1:5","dk2-1:8":"dk2-1:5","dk2-1:9":"lx3-3:4","dk2-1:10":"dk2-1:2","dk2-2:1":"dk2-2:0","dk2-2:3":"dk2-2:2","dk2-2:4":"dk-3:2","dk2-2:6":"dk2-2:5","dk2-2:7":"dk2-2:5","dk2-2:8":"dk2-2:2","dk2-2:9":"dk2-2:2","dk2-2:10":"dk2-2:2","dk2-3:1":"dk2-3:0","dk2-3:3":"dk2-3:2","dk2-3:4":"dk2-3:2","dk2-3:6":"dk2-3:5","dk2-3:7":"dk2-3:5","dk2-3:8":"dk2-3:2","dk2-3:9":"dk2-3:2","dk2-3:10":"dk2-3:5","dk2-4:1":"dk2-4:0","dk2-4:3":"dk2-4:5","dk2-4:4":"dk2-4:0","dk2-4:6":"dk2-4:0","dk2-4:7":"dk2-4:2","dk2-4:8":"dk2-4:2","dk2-4:9":"dk2-4:5","dk2-4:10":"dk2-4:5","dk2-5:1":"dk2-5:0","dk2-5:3":"dk2-5:2","dk2-5:4":"dk2-5:0","dk2-5:6":"dk2-5:5","dk2-5:7":"dk2-5:5","dk2-5:8":"dk2-5:5","dk2-5:9":"dk2-5:2","dk2-5:10":"dk2-5:5","ng-1:1":"ng-1:2","ng-1:3":"ng-1:2","ng-1:5":"ng-1:4","ng-1:6":"lx6-5:7","ng-1:7":"ng-1:2","ng-1:8":"ng-1:4","ng-1:9":"ng-1:2","ng-1:10":"ng-1:2","ng-1:11":"ng-1:2","ng-2:1":"ng-2:0","ng-2:2":"ng-2:0","ng-2:4":"ng-2:3","ng-2:5":"ng-2:3","ng-2:7":"ng-2:6","ng-2:8":"ng-2:3","ng-2:9":"ng-2:3","ng-2:10":"ng-2:3","ng-2:11":"ng-2:3","ng-3:1":"ng-3:0","ng-3:2":"ng-3:0","ng-3:4":"ng-3:3","ng-3:5":"ng-3:0","ng-3:7":"ng-3:6","ng-3:8":"ng-3:3","ng-3:9":"ng-3:0","ng-3:10":"ng-3:0","ng-3:11":"ng-3:0","ng2-1:1":"ng2-1:0","ng2-1:2":"ng2-1:0","ng2-1:4":"ng2-1:3","ng2-1:5":"ng2-1:3","ng2-1:6":"ng2-1:3","ng2-1:7":"ng2-1:3","ng2-1:9":"ng2-1:8","ng2-1:10":"ng2-1:8","ng2-2:1":"ng2-2:0","ng2-2:2":"ng2-2:7","ng2-2:4":"ng2-2:3","ng2-2:5":"ng2-2:3","ng2-2:6":"ng2-2:0","ng2-2:8":"ng2-2:0","ng2-2:9":"ng2-2:7","ng2-2:10":"ng2-2:0","ng2-3:1":"ng2-3:0","ng2-3:2":"ng2-3:0","ng2-3:4":"ng2-3:3","ng2-3:5":"ng2-3:0","ng2-3:7":"ng2-3:6","ng2-3:8":"lx3-2:3","ng2-3:9":"ng2-3:3","ng2-3:10":"ng2-3:3","ng2-4:1":"ng2-4:0","ng2-4:2":"ng2-4:0","ng2-4:4":"ng2-4:3","ng2-4:5":"ng2-4:3","ng2-4:7":"ng2-4:6","ng2-4:8":"ng2-4:3","ng2-4:9":"ng2-4:0","ng2-4:10":"ng2-4:3","ap-1:1":"ap-1:0","ap-1:2":"ap-1:0","ap-1:4":"ap-1:3","ap-1:5":"ap-1:3","ap-1:6":"ap-1:3","ap-1:8":"ap-1:7","ap-1:9":"ap-1:7","ap-1:10":"ap-1:7","ap-2:1":"ap-2:6","ap-2:2":"ap-2:0","ap-2:4":"ap-2:3","ap-2:5":"ap-2:3","ap-2:7":"ap-2:6","ap-2:8":"ap-2:6","ap-2:9":"ap-2:6","ap-2:10":"ap-2:3","ap-3:1":"ap-3:0","ap-3:3":"ap-3:2","ap-3:4":"ap-3:2","ap-3:6":"ap-3:5","ap-3:7":"ap-3:2","ap-3:8":"ap-3:5","ap-3:9":"ap-3:2","ap-3:10":"ap-3:5","pg-1:1":"pg-1:0","pg-1:2":"pg-1:0","pg-1:4":"pg-1:3","pg-1:5":"pg-1:3","pg-1:7":"pg-1:6","pg-1:8":"pg-1:6","pg-1:9":"pg-1:6","pg-1:10":"pg-1:6","pg-1:11":"pg-1:3","pg-2:1":"pg-2:3","pg-2:2":"pg-2:0","pg-2:4":"pg-2:0","pg-2:5":"pg-2:3","pg-2:7":"pg-2:6","pg-2:8":"pg-2:6","pg-2:9":"pg-2:6","pg-2:10":"pg-2:6","pg-2:11":"pg-2:6","pg-3:1":"pg-3:0","pg-3:2":"pg-3:0","pg-3:4":"pg-3:3","pg-3:5":"pg-3:3","pg-3:7":"pg-3:6","pg-3:8":"lx1-3:3","pg-3:9":"pg-3:6","pg-3:10":"pg-3:3","pg-3:11":"pg-3:0","pg2-1:1":"pg2-1:0","pg2-1:2":"pg2-1:0","pg2-1:4":"pg2-1:3","pg2-1:5":"pg2-1:3","pg2-1:7":"pg2-1:6","pg2-1:8":"pg2-1:3","pg2-1:9":"pg2-1:6","pg2-1:10":"pg2-1:6","pg2-2:1":"pg2-2:0","pg2-2:2":"pg2-2:0","pg2-2:4":"pg2-2:6","pg2-2:5":"pg2-2:0","pg2-2:7":"pg2-2:6","pg2-2:8":"pg2-2:0","pg2-2:9":"pg2-2:3","pg2-2:10":"pg2-2:3","pg2-3:1":"pg2-3:0","pg2-3:2":"pg2-3:0","pg2-3:4":"pg2-3:3","pg2-3:5":"pg2-3:0","pg2-3:7":"pg2-3:0","pg2-3:8":"pg2-3:0","pg2-3:9":"pg2-3:3","pg2-3:10":"pg2-3:3","pg2-4:1":"pg2-4:0","pg2-4:2":"pg2-4:0","pg2-4:4":"pg2-4:0","pg2-4:5":"pg2-4:0","pg2-4:7":"pg2-4:3","pg2-4:8":"pg2-4:6","pg2-4:9":"pg2-4:3","pg2-4:10":"pg2-4:6","pg2-5:1":"pg2-5:0","pg2-5:2":"pg2-5:0","pg2-5:4":"pg2-5:0","pg2-5:5":"pg2-5:3","pg2-5:7":"pg2-5:3","pg2-5:8":"pg2-5:6","pg2-5:9":"pg2-5:6","pg2-5:10":"pg2-5:6","pg3-1:1":"pg3-1:0","pg3-1:2":"pg3-1:0","pg3-1:3":"pg3-1:0","pg3-1:4":"pg3-1:0","pg3-1:5":"pg3-1:0","pg3-2:1":"pg3-2:0","pg3-2:2":"pg3-2:0","pg3-2:4":"pg3-2:0","pg3-2:5":"pg3-2:3","pg3-2:6":"pg3-2:0","pg3-3:1":"pg3-3:0","pg3-3:2":"pg3-3:0","pg3-3:3":"pg3-3:0","pg3-3:4":"pg3-3:0","pg3-3:5":"pg3-3:0","my-1:1":"my-1:0","my-1:2":"my-1:0","my-1:3":"my-1:0","my-1:4":"my-1:0","my-1:5":"my-1:0","my-2:1":"my-2:0","my-2:2":"my-2:0","my-2:3":"my-2:0","my-2:4":"my-2:0","my-2:5":"my-2:0","ci-1:1":"ci-1:0","ci-1:2":"ci-1:0","ci-1:4":"ci-1:3","ci-1:5":"ci-1:0","ci-1:7":"ci-1:6","ci-1:8":"ci-1:6","ci-1:9":"ci-1:6","ci-1:10":"ci-1:6","ci-1:11":"ci-1:0","ci-2:1":"ci-2:0","ci-2:2":"ci-2:0","ci-2:4":"ci-2:3","ci-2:5":"ci-2:3","ci-2:7":"ci-2:3","ci-2:8":"ci-2:3","ci-2:9":"ci-2:3","ci-2:10":"ci-2:3","ci-2:11":"ci-2:6","ci-3:1":"ci-3:0","ci-3:2":"ci-3:0","ci-3:4":"ci-3:3","ci-3:5":"ci-3:3","ci-3:7":"ci-3:6","ci-3:8":"ci-3:3","ci-3:9":"ci-3:0","ci-3:10":"ci-3:6","ci-3:11":"ci-3:6","gl-1:1":"gl-1:0","gl-1:3":"gl-1:2","gl-1:4":"gl-1:2","gl-1:5":"gl-1:0","gl-1:7":"gl-1:6","gl-1:8":"gl-1:6","gl-1:9":"gl-1:0","gl-1:10":"gl-1:6","gl-2:1":"gl-2:2","gl-2:3":"gl-2:2","gl-2:4":"gl-2:2","gl-2:5":"gl-2:6","gl-2:7":"gl-2:6","gl-2:8":"gl-2:6","gl-2:9":"gl-2:2","gl-2:10":"gl-2:6","gl-3:1":"gl-3:0","gl-3:3":"gl-3:2","gl-3:4":"gl-3:2","gl-3:5":"gl-3:0","gl-3:7":"gl-3:6","gl-3:8":"gl-3:6","gl-3:9":"gl-3:6","gl-3:10":"gl-1:6","gl-4:1":"gl-4:2","gl-4:3":"gl-4:2","gl-4:4":"gl-4:2","gl-4:5":"gl-4:2","gl-4:7":"gl-4:6","gl-4:8":"gl-4:6","gl-4:9":"gl-4:6","gl-4:10":"gl-1:6","gl-5:1":"gl-5:0","gl-5:3":"gl-5:2","gl-5:4":"gl-5:2","gl-5:6":"gl-5:5","gl-5:7":"gl-5:5","gl-5:8":"gl-5:0","gl-5:9":"gl-5:5","gt-1:1":"gt-1:0","gt-1:2":"gt-1:0","gt-1:3":"gt-1:0","gt-1:4":"gt-1:0","gt-1:5":"gt-1:0","jk-1:1":"jk-1:0","jk-1:2":"jk-1:0","jk-1:4":"jk-1:3","jk-1:5":"jk-1:3","jk-1:6":"jk-1:3","jk-1:7":"jk-1:3","jk-2:1":"jk-2:0","jk-2:2":"jk-2:0","jk-2:4":"jk-2:3","jk-2:5":"jk-2:3","jk-2:6":"jk-2:3","jk-2:7":"jk-2:3","jk-3:1":"jk-3:0","jk-3:2":"jk-3:0","jk-3:4":"jk-3:3","jk-3:5":"jk-3:0","jk-3:6":"jk-3:3","jk-3:7":"jk-3:3","jk-4:1":"jk-4:0","jk-4:2":"jk-4:0","jk-4:4":"jk-4:0","jk-4:5":"jk-4:3","jk-4:6":"jk-4:3","jk-4:7":"jk-4:0","ga-1:1":"ga-1:0","ga-1:2":"ga-1:0","ga-1:3":"ga-1:0","ga-1:4":"ga-1:0","ga-1:5":"ga-1:0","ga-2:1":"ga-2:0","ga-2:2":"ga-2:0","ga-2:3":"ga-2:0","ga-2:4":"ga-2:0","ga-2:5":"ga-2:0","ga-3:1":"ga-3:0","ga-3:2":"ga-3:0","ga-3:3":"ga-3:0","ga-3:4":"ga-1:0","ga-3:5":"lx3-3:4","dep-1:1":"dep-1:0","dep-1:2":"dep-1:0","dep-1:3":"dep-1:0","dep-1:4":"dep-1:0","dep-1:5":"dep-1:0","app-1:1":"app-1:0","app-1:2":"app-1:0","app-1:3":"app-1:0","app-1:4":"app-1:0","app-1:5":"lx3-3:4","an-1:2":"an-1:1","an-1:3":"an-1:1","an-1:4":"an-1:1","an-1:5":"an-1:1","an-1:6":"an-1:1","an-1:8":"an-1:7","an-1:9":"lx3-1:4","an-1:10":"an-1:1","an-1:11":"an-1:1","an-2:1":"an-2:8","an-2:2":"an-2:0","an-2:3":"an-2:5","an-2:4":"an-2:0","an-2:6":"an-2:5","an-2:7":"an-2:8","an-2:9":"an-2:8","an-2:10":"an-2:8","an-2:11":"an-2:5","an-3:1":"an-3:0","an-3:2":"an-3:0","an-3:3":"an-3:0","an-3:4":"an-3:5","an-3:6":"an-3:0","an-3:7":"an-3:8","an-3:9":"an-3:8","an-3:10":"an-3:0","an-3:11":"an-3:0","an2-1:1":"an2-1:0","an2-1:3":"an2-1:2","an2-1:4":"an2-1:2","an2-1:6":"an2-1:0","an2-1:7":"an2-1:0","an2-1:8":"an2-1:5","an2-1:9":"an2-1:0","an2-1:10":"an2-1:5","an2-1:11":"an2-1:5","an2-2:1":"an2-2:2","an2-2:3":"an2-2:2","an2-2:4":"an2-2:0","an2-2:6":"an2-2:2","an2-2:7":"an2-2:2","an2-2:8":"an2-2:5","an2-2:9":"an2-2:0","an2-2:10":"an-1:0","an2-2:11":"an2-2:5","an2-3:1":"an2-3:0","an2-3:3":"an2-3:2","an2-3:4":"an2-3:2","an2-3:6":"lx5-5:0","an2-3:7":"an2-3:5","an2-3:8":"an2-3:2","an2-3:9":"an2-3:2","an2-3:10":"an-1:0","an2-3:11":"an2-3:5","an2-4:1":"an2-4:2","an2-4:3":"an2-4:2","an2-4:4":"lx1-3:3","an2-4:6":"an2-4:0","an2-4:7":"an2-4:0","an2-4:8":"an2-4:5","an2-4:9":"an2-4:2","an2-4:10":"an-1:0","an2-4:11":"an2-4:5","an2-5:1":"an2-5:0","an2-5:3":"an2-5:2","an2-5:4":"an2-5:5","an2-5:6":"an2-5:5","an2-5:7":"an2-5:5","an2-5:8":"an2-5:5","an2-5:9":"an2-5:2","an2-5:10":"an-1:0","an2-5:11":"an2-5:5","an3-1:1":"an3-1:0","an3-1:2":"an3-1:0","an3-1:3":"an3-1:0","an3-1:4":"an3-1:0","an3-1:5":"an3-1:0","an3-2:1":"an3-2:0","an3-2:2":"an3-2:0","an3-2:3":"an3-2:0","an3-2:4":"an3-2:0","an3-2:5":"an3-2:0","mn-1:1":"mn-1:5","mn-1:2":"mn-1:8","mn-1:3":"mn-1:5","mn-1:4":"mn-1:5","mn-1:6":"mn-1:5","mn-1:7":"mn-1:5","mn-1:9":"mn-1:8","mn-1:10":"mn-1:0","mn-1:11":"mn-1:5","mn-2:1":"mn-2:5","mn-2:2":"mn-2:0","mn-2:3":"mn-2:0","mn-2:4":"mn-2:0","mn-2:6":"mn-2:5","mn-2:7":"mn-2:0","mn-2:9":"mn-2:8","mn-2:10":"mn-2:8","mn-2:11":"mn-2:0","mn-3:1":"mn-3:5","mn-3:2":"mn-3:5","mn-3:3":"mn-3:8","mn-3:4":"mn-3:0","mn-3:6":"mn-3:5","mn-3:7":"mn-3:5","mn-3:9":"mn-3:8","mn-3:10":"mn-3:8","mn-3:11":"mn-3:8","elk-1:1":"elk-1:0","elk-1:2":"elk-1:0","elk-1:3":"elk-1:0","elk-1:4":"elk-1:0","elk-1:5":"elk-1:0","elk-2:1":"elk-2:0","elk-2:2":"elk-2:0","elk-2:3":"elk-2:0","elk-2:4":"elk-2:0","elk-2:5":"elk-2:0","elk-3:1":"elk-3:0","elk-3:2":"elk-3:0","elk-3:3":"elk-3:0","elk-3:4":"elk-3:0","elk-3:5":"elk-3:0","kf-1:1":"kf-1:0","kf-1:3":"kf-1:0","kf-1:4":"kf-1:2","kf-1:5":"kf-1:2","kf-1:7":"kf-1:2","kf-1:8":"kf-1:6","kf-1:9":"kf-1:0","kf-1:10":"kf-1:2","kf-2:1":"kf-2:0","kf-2:3":"kf-2:2","kf-2:4":"kf-2:6","kf-2:5":"kf-2:0","kf-2:7":"kf-2:6","kf-2:8":"kf-2:2","kf-2:9":"kf-2:6","kf-2:10":"kf-2:6","kf-3:1":"kf-3:0","kf-3:3":"kf-3:2","kf-3:4":"kf-3:2","kf-3:5":"kf-3:2","kf-3:7":"kf-3:2","kf-3:8":"kf-3:6","kf-3:9":"kf-3:2","kf-3:10":"kf-3:6","kf-4:1":"kf-4:0","kf-4:3":"kf-4:2","kf-4:4":"kf-4:0","kf-4:5":"kf-4:2","kf-4:7":"kf-4:0","kf-4:8":"kf-4:2","kf-4:9":"kf-4:0","kf-4:10":"kf-4:0","kf-4:11":"kf-4:6","k8-1:1":"k8-1:0","k8-1:2":"k8-1:0","k8-1:3":"k8-1:0","k8-1:4":"k8-1:0","k8-1:6":"k8-1:0","k8-1:7":"k8-1:0","k8-1:9":"k8-1:8","k8-1:10":"k8-1:8","k8-1:11":"k8-1:8","k8-2:1":"k8-2:0","k8-2:2":"k8-2:0","k8-2:3":"k8-2:0","k8-2:4":"k8-2:0","k8-2:6":"k8-2:0","k8-2:7":"k8-2:5","k8-2:9":"k8-2:0","k8-2:10":"k8-2:0","k8-2:11":"k8-2:8","k8-3:1":"k8-3:5","k8-3:2":"k8-3:0","k8-3:3":"k8-3:0","k8-3:4":"k8-3:0","k8-3:6":"k8-3:0","k8-3:7":"k8-3:5","k8-3:9":"k8-3:0","k8-3:10":"k8-3:5","k8-3:11":"k8-3:0","k82-1:1":"k82-1:0","k82-1:3":"k82-1:2","k82-1:4":"k82-1:2","k82-1:5":"k82-1:6","k82-1:7":"k82-1:6","k82-1:8":"k82-1:6","k82-1:9":"k82-1:6","k82-1:10":"k82-1:2","k82-1:11":"k82-1:6","k82-2:1":"k82-2:0","k82-2:3":"k82-2:2","k82-2:4":"k82-2:2","k82-2:5":"k82-2:2","k82-2:7":"k82-2:6","k82-2:8":"k82-2:6","k82-2:9":"k82-2:0","k82-2:10":"k82-2:0","k82-2:11":"k82-2:6","k82-3:1":"k82-3:0","k82-3:3":"k82-3:0","k82-3:4":"k82-3:0","k82-3:6":"k82-3:2","k82-3:7":"k82-3:2","k82-3:8":"k82-3:5","k82-3:9":"k82-3:2","k82-3:10":"k82-3:5","k82-3:11":"k82-3:0","k82-4:1":"k82-4:0","k82-4:3":"k82-4:2","k82-4:4":"k82-4:0","k82-4:5":"k82-4:2","k82-4:6":"k82-4:2","k82-4:7":"k82-4:2","k82-4:8":"k8-1:5","k82-4:9":"k82-4:2","k82-4:10":"k82-4:0","k82-5:1":"k82-5:0","k82-5:3":"k82-5:2","k82-5:4":"k82-5:0","k82-5:6":"k82-5:2","k82-5:7":"k82-5:0","k82-5:8":"k82-5:2","k82-5:9":"k82-5:2","k82-5:10":"k82-5:2","k82-5:11":"k82-5:5","osh-1:1":"osh-1:0","osh-1:2":"osh-1:0","osh-1:3":"osh-1:0","osh-1:4":"osh-1:0","osh-1:5":"osh-1:0","osh-2:1":"osh-2:0","osh-2:2":"osh-2:0","osh-2:3":"osh-2:0","osh-2:4":"osh-2:0","osh-2:5":"osh-2:0","biz-1:1":"biz-1:0","biz-1:3":"biz-1:2","biz-1:4":"biz-1:2","biz-1:5":"biz-1:2","biz-1:7":"biz-1:6","biz-1:8":"biz-1:2","biz-1:9":"biz-1:6","biz-1:10":"biz-1:2","biz-2:1":"biz-2:0","biz-2:3":"biz-2:2","biz-2:4":"biz-2:2","biz-2:5":"biz-2:2","biz-2:7":"biz-2:6","biz-2:8":"biz-2:2","biz-2:9":"biz-2:2","biz-2:10":"biz-2:2","biz-2:11":"biz-2:2","biz-3:1":"biz-3:0","biz-3:3":"biz-3:2","biz-3:4":"biz-3:2","biz-3:5":"biz-3:6","biz-3:7":"biz-3:0","biz-3:8":"biz-3:2","biz-3:9":"biz-3:2","biz-3:10":"biz-3:2","biz-4:1":"biz-4:6","biz-4:3":"biz-4:2","biz-4:4":"biz-4:0","biz-4:5":"biz-4:0","biz-4:7":"biz-4:6","biz-4:8":"biz-4:6","biz-4:9":"biz-4:6","biz-4:10":"biz-4:2","biz-5:1":"biz-5:2","biz-5:3":"biz-5:2","biz-5:4":"biz-5:2","biz-5:5":"biz-5:2","biz-5:7":"biz-5:6","biz-5:8":"biz-5:2","biz-5:9":"biz-5:2","biz-5:10":"biz-5:6","iv-1:1":"iv-1:0","iv-1:3":"iv-1:0","iv-1:4":"iv-1:0","iv-1:5":"nt-1:2","iv-1:7":"iv-1:2","iv-1:8":"iv-1:0","iv-1:9":"iv-1:2","iv-1:10":"iv-1:2","iv-2:1":"iv-2:0","iv-2:3":"iv-2:0","iv-2:4":"iv-2:0","iv-2:5":"iv-2:2","iv-2:7":"iv-2:6","iv-2:8":"iv-2:2","iv-2:9":"iv-2:2","iv-2:10":"iv-2:2","iv-3:1":"iv-3:0","iv-3:3":"iv-3:2","iv-3:4":"iv-3:0","iv-3:5":"iv-3:0","iv-3:7":"iv-3:0","iv-3:8":"iv-3:2","iv-3:9":"iv-3:2","iv-3:10":"iv-3:2","iv-4:1":"iv-4:0","iv-4:3":"iv-4:0","iv-4:4":"iv-4:0","iv-4:5":"iv-4:2","iv-4:7":"iv-4:6","iv-4:8":"iv-4:0","iv-4:9":"iv-4:0","iv-4:10":"iv-4:2","iv-5:1":"iv-5:0","iv-5:3":"iv-5:2","iv-5:4":"iv-5:0","iv-5:5":"iv-5:0","iv-5:7":"iv-5:6","iv-5:8":"iv-5:0","iv-5:9":"iv-5:6","iv-5:10":"iv-5:6","hm-1:2":"hm-1:0","hm-1:3":"hm-1:0","hm-1:5":"hm-1:0","hm-1:7":"hm-1:0","hm-1:8":"hm-1:0","hm-1:9":"hm-1:0","hm-1:10":"hm-1:0","hm-1:11":"hm-1:0","hm-2:1":"hm-2:0","hm-2:2":"hm-2:0","hm-2:3":"hm-2:0","hm-2:4":"hm-2:0","hm-2:7":"hm-2:0","hm-2:8":"hm-2:0","hm-2:9":"hm-2:0","hm-2:10":"hm-2:0","hm-3:1":"hm-3:0","hm-3:3":"hm-3:0","hm-3:5":"hm-3:0","hm-3:6":"hm-3:0","hm-3:7":"hm-3:0","hm-3:9":"hm-3:0","hm-3:10":"hm-3:0","hm-3:11":"hm-3:0"},"quest":{"lx0":"lx3-1:0|lx3-1","lx1":"lx4-3:0|lx4-3","lx2":"lx4-3:0|lx4-3","lx3":"lx6-5:3|lx6-5","lx4":"lx6-2:3|lx6-2","lx5":"lx4-2:0|lx4-2","lx6":"lx3-2:3|lx3-2","lx7":"lx3-2:0|lx3-2","lx8":"lx2-2:2|lx2-2","lx9":"lx2-3:0|lx2-3","lx10":"pg2-2:0|pg2-2","lx11":"lx2-3:5|lx2-3","lx12":"lx3-3:4|lx3-3","lx13":"lx4-3:0|lx4-3","lx-n0":"lx4-3:0|lx4-3","lx-n1":"lx3-1:0|lx3-1","lx-n2":"lx3-3:0|lx3-3","lx-n3":"lx3-2:0|lx3-2","lx-n4":"lx5-1:5|lx5-1","lx-n5":"lx3-2:3|lx3-2","lx-n6":"lx2-3:5|lx2-3","lx-n7":"lx2-2:2|lx2-2","lx-n8":"lx3-3:0|lx3-3","lx-n9":"lx3-2:3|lx3-2","lx-n10":"lx4-3:0|lx4-3","lx-n11":"lx3-3:0|lx3-3","nt0":"nt-1:0|nt-1","nt1":"net2-1:8|net2-1","nt2":"net2-1:0|net2-1","nt3":"net2-2:0|net2-2","nt4":"nt-1:2|nt-1","nt5":"net2-4:0|net2-4","nt6":"net2-4:0|net2-4","nt7":"os-4:6|os-4","nt8":"rh-1:3|rh-1","nt9":"sec-3:3|sec-3","nt10":"nt-1:0|nt-1","nt11":"nt-1:0|nt-1","nt12":"net2-3:0|net2-3","nt13":"os-4:6|os-4","nt-n0":"nt-1:0|nt-1","nt-n1":"nt-1:0|nt-1","nt-n2":"net2-4:0|net2-4","nt-n3":"nt-1:2|nt-1","nt-n4":"os-4:6|os-4","nt-n5":"net2-2:0|net2-2","nt-n6":"net2-3:0|net2-3","nt-n7":"rh-2:3|rh-2","nt-n8":"nt-1:2|nt-1","nt-n9":"net2-4:0|net2-4","nt-n10":"os-4:6|os-4","nt-n11":"rh-1:3|rh-1","nt-n12":"net2-4:0|net2-4","dk0":"dk-1:0|dk-1","dk1":"dk2-1:5|dk2-1","dk2":"dk2-1:2|dk2-1","dk3":"dk-2:0|dk-2","dk4":"dk-2:5|dk-2","dk5":"dk2-3:0|dk2-3","dk6":"dk2-4:0|dk2-4","dk7":"dk2-1:2|dk2-1","dk8":"dk2-1:5|dk2-1","dk9":"dk2-4:2|dk2-4","dk10":"dk-1:0|dk-1","dk11":"dk-1:2|dk-2","dk12":"dk2-3:5|dk2-3","dk-n0":"dk-1:0|dk-1","dk-n1":"dk-2:2|dk-2","dk-n2":"dk-1:0|dk-1","dk-n3":"dk2-1:5|dk2-1","dk-n4":"dk2-1:2|dk2-1","dk-n5":"dk-3:5|dk-3","dk-n6":"dk-1:2|dk-2","dk-n7":"dk2-3:2|dk2-3","dk-n8":"dk-2:2|dk-2","dk-n9":"dk2-1:5|dk2-1","dk-n10":"dk-1:2|dk-2","dk-n11":"dk2-1:5|dk2-1","dk-n12":"dk-1:2|dk-2","ng0":"ng-1:2|ng-1","ng1":"ng-1:4|ng-1","ng2":"ng-1:2|ng-1","ng3":"ng-1:2|ng-1","ng4":"ng2-3:6|ng2-3","ng5":"ng-1:2|ng-1","ng6":"ng-2:0|ng-2","ng7":"ng-3:0|ng-3","ng8":"ng-3:0|ng-3","ng9":"ng-1:2|ng-1","ng10":"ng-3:6|ng-3","ng11":"ng-3:3|ng-3","ng-n0":"ng-1:2|ng-1","ng-n1":"ng2-3:3|ng2-3","ng-n2":"ng2-3:6|ng2-3","ng-n3":"ng-3:3|ng-3","ng-n4":"ng-1:2|ng-1","ng-n5":"ng-3:6|ng-3","ng-n6":"ng-2:0|ng-2","ng-n7":"ng-3:0|ng-3","ng-n8":"ng-1:4|ng-1","ng-n9":"ng-1:2|ng-1","ng-n10":"ng-2:0|ng-2","ng-n11":"ng-3:0|ng-3","ng-n12":"ng-3:0|ng-3","ci0":"ci-1:0|ci-1","ci1":"ci-1:0|ci-1","ci2":"gl-3:0|gl-3","ci3":"gl-3:2|gl-3","ci4":"gl-3:2|gl-3","ci5":"gl-4:2|gl-4","ci6":"ci-2:0|ci-2","ci7":"ci-3:3|ci-3","ci8":"gl-5:2|gl-5","ci9":"gl-3:0|gl-3","ci10":"gl-3:2|gl-3","ci11":"gl-3:6|gl-3","ci12":"ci-1:3|ci-1","ci13":"ci-3:0|ci-3","ci-n0":"ci-1:3|ci-1","ci-n1":"ci-2:3|ci-2","ci-n2":"gl-4:2|gl-4","ci-n3":"ci-1:3|ci-1","ci-n4":"ci-1:3|ci-1","ci-n5":"ci-1:3|ci-1","ci-n6":"gl-4:6|gl-4","ci-n7":"ci-3:3|ci-3","ci-n8":"ci-2:6|ci-2","ci-n9":"ci-1:0|ci-1","ci-n10":"ci-1:0|ci-1","ci-n11":"gl-2:2|gl-2","ci-n12":"ci-3:6|ci-3","mn0":"mn-1:0|mn-1","mn1":"mn-1:0|mn-1","mn2":"mn-2:8|mn-2","mn3":"mn-1:0|mn-1","mn4":"mn-1:8|mn-1","mn5":"mn-2:5|mn-2","mn6":"mn-2:8|mn-2","mn7":"mn-2:0|mn-2","mn8":"mn-2:5|mn-2","mn9":"mn-2:5|mn-2","mn10":"mn-1:5|mn-1","mn11":"mn-1:5|mn-1","mn-n0":"mn-1:0|mn-1","mn-n1":"mn-1:5|mn-1","mn-n2":"mn-1:8|mn-1","mn-n3":"mn-2:5|mn-2","mn-n4":"mn-2:0|mn-2","mn-n5":"mn-2:8|mn-2","mn-n6":"mn-2:0|mn-2","mn-n7":"mn-3:0|mn-3","mn-n8":"mn-1:8|mn-1","mn-n9":"mn-1:5|mn-1","mn-n10":"mn-1:0|mn-1","mn-n11":"mn-1:8|mn-1","pg0":"pg-2:3|pg-2","pg1":"pg2-3:0|pg2-3","pg2":"pg-3:0|pg-3","pg3":"pg2-3:3|pg2-3","pg4":"pg-2:0|pg-2","pg5":"pg-2:0|pg-2","pg6":"pg2-2:3|pg2-2","pg7":"pg-1:3|pg-1","pg8":"pg2-1:3|pg2-1","pg9":"pg-1:3|pg-1","pg10":"pg-2:3|pg-2","pg11":"pg2-4:0|pg2-4","pg-n0":"pg-1:0|pg-1","pg-n1":"pg-2:0|pg-2","pg-n2":"pg-2:0|pg-2","pg-n3":"pg-2:0|pg-2","pg-n4":"pg2-2:3|pg2-2","pg-n5":"pg-2:3|pg-2","pg-n6":"pg-2:0|pg-2","pg-n7":"pg2-3:0|pg2-3","pg-n8":"pg-2:3|pg-2","pg-n9":"pg-1:3|pg-1","pg-n10":"pg-2:3|pg-2","pg-n11":"pg-2:0|pg-2","an0":"an-2:0|an-2","an1":"an2-1:0|an2-1","an2":"an2-2:0|an2-2","an3":"an2-3:2|an2-3","an4":"an-1:0|an-1","an5":"an2-3:0|an2-3","an6":"an-2:5|an-2","an7":"an2-3:2|an2-3","an8":"an-1:0|an-1","an9":"an2-5:2|an2-5","an10":"an2-2:2|an2-2","an11":"an2-2:2|an2-2","an-n0":"an-2:0|an-2","an-n1":"an-1:0|an-1","an-n2":"an-2:0|an-2","an-n3":"an-2:5|an-2","an-n4":"an2-2:2|an2-2","an-n5":"an2-1:5|an2-1","an-n6":"an2-3:2|an2-3","an-n7":"an-2:5|an-2","an-n8":"an-1:0|an-1","an-n9":"an-2:0|an-2","an-n10":"an2-5:2|an2-5","an-n11":"an-2:5|an-2","k80":"k8-1:0|k8-1","k81":"k8-1:0|k8-1","k82":"k82-1:0|k82-1","k83":"k82-2:2|k82-2","k84":"k82-5:0|k82-5","k85":"k8-3:8|k8-3","k86":"k82-5:0|k82-5","k87":"k8-2:0|k8-2","k88":"k8-1:0|k8-1","k89":"k8-2:0|k8-2","k810":"k8-1:5|k8-1","k811":"k82-1:0|k82-1","k8-n0":"k8-1:0|k8-1","k8-n1":"k8-1:5|k8-1","k8-n2":"k8-1:5|k8-1","k8-n3":"k8-1:5|k8-1","k8-n4":"k8-1:5|k82-2","k8-n5":"k82-2:2|k82-2","k8-n6":"k8-3:8|k8-3","k8-n7":"k8-2:0|k8-2","k8-n8":"k8-3:8|k8-3","k8-n9":"k8-1:5|k8-1","k8-n10":"k8-1:5|k8-1","k8-n11":"k8-3:8|k8-3"},"hide":["nt8","nt-n7","nt-n11","lx12","lx-n4","dk8","dk-n9","dk11","dk-n6","dk-n12","dk-n2","ng7","ng-n11","ng-n12","ng-n3","pg-n6"],"hard":{"disk":{"log":"lx3-3:0","df":"lx4-3:0","du":"lx4-3:0","freed":"lx4-3:2","restarted":"lx3-2:3","verified":"os-4:6"},"nginx":{"st":"lx3-2:0","tested0":"ng-1:2","seen":"lx1-3:3","fixed":"lx3-3:4","tested":"ng-1:2","started":"lx3-2:3","verified":"os-4:6"},"docker":{"ps":"dk-1:0","logs":"dk-1:4","env":"lx1-3:3","fixed":"lx3-3:4","up":"dk-1:2","verified":"os-4:2"},"backup":{"st":"lx3-2:0","ls":"lx1-1:5","fixed":"lx2-2:2","ran":"lx3-2:3","verified":"pg-3:0"},"ci":{"status":"ci-1:0","trace":"ci-1:0","onDb":"hd-1:0","pgst":"lx3-2:0","started":"lx3-2:3","enabled":"lx3-2:3","retried":"ci-1:0","verified":"os-4:6"},"_vpn":"hm-1:4","_bastion":"hm-1:4","_host":"lx3-2:0"}};
 
 }
 
@@ -30604,6 +30913,14 @@ EXT.rvMap = {"step":{"lx1-1:2":"lx1-1:0","lx1-1:3":"lx1-1:0","lx1-1:4":"lx1-1:0"
     "\n.rvtopics{margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--card);box-shadow:0 1px 0 var(--ln)}" +
     "\n.rvtl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}" +
     "\n.rvt{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(127,127,127,.12);color:var(--tx2)}";
+  // экзамен модуля: если брал подсказки, задачи экзамена уходят в «Повторить»
+  rv.examDone = (cs, id, hints) => {
+    const inc = co[id];
+    if (!inc || !inc.exam1 || !hints) return cs;
+    let r = cs;
+    for (const k of inc.src || []) r = rv.mark(r, k, "s") || r;
+    return r;
+  };
 }
 
 }
@@ -34108,7 +34425,6 @@ W_("realm", "показывает, в какой домен введён Linux-�
     after: "net3",
     mod: {
       id: "win",
-      open: true,
       t: "По резюме: Windows Server и AD",
       ico: "🪟",
       g: ["#1F5C99", "#3E86C8"],
@@ -34642,6 +34958,446 @@ W_("realm", "показывает, в какой домен введён Linux-�
     }
     return A().fail([er("Error: unknown command \"" + (args[1] || "") + "\" for \"filebeat test\"", "Есть config и output.")]);
   };
+}
+
+}
+
+/* ext/top/y-b3-cmds.js */
+{
+// Партия 3 уроков по резюме: учебные команды.
+// ansible-galaxy и роли (an3), git merge/rebase/stash (gt), деплой blue-green (dep), npm и .env (app),
+// sshd -t / -T (hd), mysql и mysqldump (my), postgres_exporter (my), LVM (st).
+// Имя y-… — файл грузится после os-cmds, gl-cmds и an2-lessons и дополняет их перехватчики через EXT.chainOverride.
+{
+  const A = () => EXT.api;
+  const o = (s, e, c) => A().out(s, e, c);
+  const er = (s, e) => A().err(s, e);
+  const txt = (t, p) => { const n = A().node(t, A().abs(t, p)); return n && !n.d ? n.c : null; };
+  const dirs = (t, path, own = "sasha") => { let p = ""; for (const part of path.split("/").filter(Boolean)) { p += "/" + part; if (!A().node(t, p)) A().putDir(t, p, own); } const n = A().node(t, path); if (n && n.d) n.own = own; };
+  EXT.stateInit.push((t) => {
+    t.an3 = null; t.g3 = null; t.dep = null; t.app = null; t.hd = null;
+    t.my = { replica: { io: "Yes", sql: "Yes", behind: 0 }, dumps: [] };
+    t.lvm = { size: 50, used: 47, fs: false };
+  });
+  const B = {};
+  EXT.b3 = B;
+
+  // ---------- Ansible: роли ----------
+  const AN = "/home/sasha/ansible3";
+  B.an3a = (t) => {
+    dirs(t, AN);
+    A().putFile(t, AN + "/hosts.ini", "[web]\nweb01\nweb02\n");
+    A().putFile(t, AN + "/site.yml", "- hosts: web\n  become: true\n  roles:\n    - nginx\n");
+    A().putFile(t, AN + "/tasks-nginx.yml", "- name: Установить nginx\n  apt:\n    name: nginx\n    state: present\n  tags: nginx\n\n- name: Включить nginx\n  service:\n    name: nginx\n    state: started\n    enabled: true\n  tags: nginx\n");
+    t.an3 = { mode: "a" };
+    t.cwd = AN;
+    return t;
+  };
+  B.an3b = (t) => {
+    dirs(t, AN);
+    A().putFile(t, AN + "/hosts.ini", "[web]\nweb01\nweb02\n\n[db]\ndb01\n");
+    A().putFile(t, AN + "/site.yml", "- hosts: web\n  become: true\n  roles:\n    - nginx\n");
+    for (const d of ["tasks", "handlers", "templates", "defaults", "vars", "meta", "files"]) dirs(t, AN + "/roles/nginx/" + d);
+    dirs(t, AN + "/group_vars");
+    A().putFile(t, AN + "/roles/nginx/defaults/main.yml", "---\nnginx_port: 80\n");
+    A().putFile(t, AN + "/roles/nginx/templates/portal.conf.j2", "server {\n    listen {{ nginx_port }};\n    server_name portal.reaktiv.ru;\n}\n");
+    A().putFile(t, AN + "/roles/nginx/tasks/main.yml", "- name: Установить nginx\n  apt:\n    name: nginx\n    state: present\n  tags: nginx\n\n- name: Конфиг портала\n  template:\n    src: portal.conf.j2\n    dest: /etc/nginx/sites-enabled/portal.conf\n  notify: reload nginx\n  tags: nginx\n");
+    A().putFile(t, AN + "/roles/nginx/handlers/main.yml", "- name: reload nginx\n  service:\n    name: nginx\n    state: reloaded\n");
+    A().putFile(t, AN + "/roles/nginx/vars/main.yml", "---\n");
+    A().putFile(t, AN + "/roles/nginx/meta/main.yml", "---\ngalaxy_info:\n  author: sasha\n");
+    t.an3 = { mode: "b" };
+    t.cwd = AN;
+    return t;
+  };
+  B.portOf = (t, host) => {
+    const v = (p) => { const s = txt(t, AN + "/" + p); const m = s && /nginx_port:\s*(\d+)/.exec(s); return m ? m[1] : null; };
+    return v("roles/nginx/vars/main.yml") || v("host_vars/" + host + ".yml") || (["web01", "web02"].includes(host) ? v("group_vars/web.yml") : null) || v("group_vars/all.yml") || v("roles/nginx/defaults/main.yml") || "80";
+  };
+  EXT.cmds["ansible-galaxy"] = (t, args) => {
+    const pos = args.filter((a) => !a.startsWith("-"));
+    let i = pos.indexOf("init");
+    if (i < 0) return A().fail([er("usage: ansible-galaxy [-h] TYPE ...", "В тренажёре: ansible-galaxy init roles/ИМЯ — создать заготовку роли.")]);
+    const ip = args.indexOf("--init-path");
+    let target = pos[i + 1];
+    if (!target) return A().fail([er("ERROR! - you must specify a user/role name", "Укажи имя роли: ansible-galaxy init roles/nginx")]);
+    if (ip >= 0) target = args[ip + 1] + "/" + target;
+    const base = A().abs(t, target);
+    const name = base.split("/").pop();
+    if (A().node(t, base)) return A().fail([er("ERROR! The directory " + target + " already exists.", "Роль уже есть.")]);
+    const parent = base.slice(0, base.lastIndexOf("/"));
+    if (!A().node(t, parent)) dirs(t, parent);
+    A().putDir(t, base);
+    for (const d of ["defaults", "files", "handlers", "meta", "tasks", "templates", "tests", "vars"]) {
+      A().putDir(t, base + "/" + d);
+      if (["defaults", "handlers", "meta", "tasks", "vars"].includes(d)) A().putFile(t, base + "/" + d + "/main.yml", "---\n# " + d + " file for " + name + "\n");
+    }
+    A().putFile(t, base + "/README.md", "Role Name\n=========\n");
+    return A().ok([o("- Role " + name + " was created successfully", "Создана заготовка роли: tasks, handlers, templates, files, vars, defaults, meta. В каждой папке, где нужно, main.yml.")]);
+  };
+  EXT.chainOverride("ansible-playbook", (prev) => (t, args, io) => {
+    if (!t.an3 || !String(t.cwd).startsWith(AN)) return prev(t, args, io);
+    const pb = args.find((a) => /\.ya?ml$/.test(a));
+    const site = pb ? txt(t, pb) : null;
+    if (!site || !/roles:/.test(site)) return prev(t, args, io);
+    const val = (k) => { const j = args.indexOf(k); return j >= 0 ? args[j + 1] : (args.find((a) => a.startsWith(k + "=")) || "").split("=")[1] || null; };
+    const limit = val("--limit") || val("-l");
+    const tags = val("--tags") || val("-t");
+    const check = args.includes("--check") || args.includes("-C");
+    const roles = Array.from(site.matchAll(/^\s+-\s+([a-z0-9_]+)\s*$/gm)).map((m) => m[1]);
+    const L = [];
+    for (const r of roles) {
+      const tk = txt(t, AN + "/roles/" + r + "/tasks/main.yml");
+      if (tk === null) return A().fail([er("ERROR! the role '" + r + "' was not found in " + AN + "/roles:" + AN, "Ansible ищет роль в папке roles рядом с плейбуком. Создай её: ansible-galaxy init roles/" + r)]);
+      if (!/-\s*name:/.test(tk)) return A().fail([o("PLAY [web] ****", ""), o("PLAY RECAP ****", "Роль есть, но tasks/main.yml пустой: задач нет, делать нечего.", "err")]);
+    }
+    let hosts = ["web01", "web02"];
+    if (limit) hosts = hosts.filter((h) => limit.split(",").includes(h) || limit === "web");
+    if (!hosts.length) return A().fail([er("[WARNING]: Could not match supplied host pattern, ignoring: " + limit, "Таких хостов в группе web нет.")]);
+    L.push(o("PLAY [web] *********************************************************", "Плей для группы web" + (limit ? ", но только " + hosts.join(", ") + " (--limit)" : "") + (check ? ", пробный прогон --check: ничего не меняется" : "") + "."));
+    for (const r of roles) {
+      const tk = txt(t, AN + "/roles/" + r + "/tasks/main.yml");
+      for (const m of tk.matchAll(/-\s*name:\s*(.+)/g)) {
+        const nm = m[1].trim();
+        if (tags && !tk.includes("tags: " + tags)) continue;
+        L.push(o("TASK [" + r + " : " + nm + "] ****", "Задача из роли " + r + ". Имя роли видно в квадратных скобках."));
+        for (const h of hosts) {
+          if (/Конфиг/.test(nm)) {
+            const port = B.portOf(t, h);
+            L.push(o("changed: [" + h + "]", "Шаблон отрисован с nginx_port = " + port + "."));
+            L.push(o("    listen " + port + ";", "Так выглядит строка в готовом конфиге на " + h + "."));
+            t.an3["port_" + h] = port;
+          } else L.push(o("ok: [" + h + "]", "Уже в нужном состоянии."));
+        }
+      }
+    }
+    L.push(o("PLAY RECAP *********************************************************", "Итог по хостам."));
+    for (const h of hosts) L.push(o(h.padEnd(10) + ": ok=2    changed=" + (t.an3["port_" + h] ? 1 : 0) + "    unreachable=0    failed=0", "failed=0: на " + h + " всё прошло."));
+    t.an3.ran = (t.an3.ran || 0) + 1;
+    return A().ok(L);
+  });
+
+  // ---------- Git: merge, rebase, stash ----------
+  const GR = "/home/sasha/shop";
+  B.g3 = (t, dirty) => {
+    dirs(t, GR);
+    A().putFile(t, GR + "/app.env", "PORT=8080\n");
+    A().putFile(t, GR + "/README.md", "# shop\n");
+    if (dirty) A().putFile(t, GR + "/notes.md", "черновик заметок\n");
+    t.g3 = { br: "main", heads: { main: ["c41a2e1 Первый релиз", "d93b7f0 Порт 8080 для старого балансировщика"], feature: ["c41a2e1 Первый релиз", "5e2c8aa Порт 9090 для нового балансировщика"] }, merging: false, staged: false, stash: [], dirty: !!dirty };
+    t.cwd = GR;
+    return t;
+  };
+  EXT.chainOverride("git", (prev) => (t, args, io) => {
+    const g = t.g3;
+    if (!g || !String(t.cwd).startsWith(GR)) return prev(t, args, io);
+    const sub = args[0];
+    const env = () => txt(t, GR + "/app.env") || "";
+    const marks = () => /^(<<<<<<<|=======|>>>>>>>)/m.test(env());
+    if (sub === "status") {
+      const L = [o("On branch " + g.br, "Текущая ветка.")];
+      if (g.merging) {
+        if (g.staged && !marks()) L.push(o("All conflicts fixed but you are still merging.", "Конфликт решён и добавлен. Осталось git commit, чтобы закончить слияние."), o('  (use "git commit" to conclude merge)', ""));
+        else L.push(o("You have unmerged paths.", "Слияние остановилось на конфликте.", "err"), o('  (fix conflicts and run "git commit")', "Поправь файл, потом git add и git commit."), o("        both modified:   app.env", "Обе ветки поменяли одну строку в app.env.", "err"));
+        return A().ok(L);
+      }
+      if (g.dirty) return A().ok([...L, o("Changes not staged for commit:", "Есть несохранённые изменения."), o("        modified:   notes.md", "Файл изменён, но не закоммичен.")]);
+      return A().ok([...L, o("nothing to commit, working tree clean", "Изменений нет.")]);
+    }
+    if (sub === "log") {
+      const graph = args.includes("--graph");
+      const all = args.includes("--all");
+      const L = [];
+      const show = (br) => g.heads[br].slice().reverse().forEach((c, i) => L.push(o((graph ? (c.startsWith("m") && br === "main" ? "*   " : "* ") : "") + c.replace(/^m/, "") + (i === 0 ? " (" + (br === g.br ? "HEAD -> " : "") + br + ")" : ""), c.startsWith("m") ? "Коммит слияния: у него два родителя, две истории сошлись." : "Коммит ветки " + br + ".")));
+      show(g.br);
+      if (all) show(g.br === "main" ? "feature" : "main");
+      return A().ok(L);
+    }
+    if (sub === "branch") return A().ok(Object.keys(g.heads).map((b) => o((b === g.br ? "* " : "  ") + b, b === g.br ? "Текущая ветка." : "Ветка.")));
+    if (sub === "switch" || sub === "checkout") {
+      const b = args.filter((a) => !a.startsWith("-"))[1];
+      if (!g.heads[b]) return A().fail([er("fatal: invalid reference: " + (b || ""), "Такой ветки нет: git branch")]);
+      if (g.merging) return A().fail([er("error: you need to resolve your current index first", "Сначала закончи или отмени слияние: git merge --abort")]);
+      if (g.dirty) return A().fail([er("error: Your local changes to the following files would be overwritten by checkout:", "Есть незакоммиченные изменения. Спрячь их: git stash, потом переключайся."), o("        notes.md", "")]);
+      g.br = b;
+      A().putFile(t, GR + "/app.env", b === "main" ? "PORT=8080\n" : "PORT=9090\n");
+      return A().ok([o("Switched to branch '" + b + "'", "Теперь ты на ветке " + b + ".")]);
+    }
+    if (sub === "stash") {
+      const v = args[1] || "push";
+      if (v === "list") return A().ok(g.stash.length ? g.stash.map((s, i) => o("stash@{" + i + "}: WIP on " + s, "Спрятанные изменения.")) : []);
+      if (v === "pop" || v === "apply") {
+        if (!g.stash.length) return A().fail([er("No stash entries found.", "В stash ничего нет.")]);
+        if (v === "pop") g.stash.shift();
+        g.dirty = true;
+        A().putFile(t, GR + "/notes.md", "черновик заметок\n");
+        return A().ok([o("On branch " + g.br, ""), o("        modified:   notes.md", "Изменения вернулись в рабочую папку."), ...(v === "pop" ? [o("Dropped refs/stash@{0}", "pop достал изменения и удалил их из stash.")] : [])]);
+      }
+      if (!g.dirty) return A().ok([o("No local changes to save", "Прятать нечего.")]);
+      g.dirty = false;
+      g.stash.unshift(g.br + ": " + g.heads[g.br][g.heads[g.br].length - 1]);
+      A().putFile(t, GR + "/notes.md", "");
+      return A().ok([o("Saved working directory and index state WIP on " + g.br, "Изменения спрятаны, рабочая папка чистая. Вернуть: git stash pop.")]);
+    }
+    if (sub === "merge") {
+      if (args.includes("--abort")) {
+        if (!g.merging) return A().fail([er("fatal: There is no merge to abort (MERGE_HEAD missing).", "Слияния сейчас нет.")]);
+        g.merging = false; g.staged = false;
+        A().putFile(t, GR + "/app.env", "PORT=8080\n");
+        return A().ok([]);
+      }
+      const b = args[1];
+      if (!g.heads[b] || b === g.br) return A().fail([er("merge: " + (b || "") + " - not something we can merge", "Укажи другую ветку: git merge feature")]);
+      if (g.heads[g.br].some((c) => c.startsWith("m"))) return A().ok([o("Already up to date.", "Ветка уже слита.")]);
+      g.merging = true;
+      A().putFile(t, GR + "/app.env", "<<<<<<< HEAD\nPORT=8080\n=======\nPORT=9090\n>>>>>>> " + b + "\n");
+      return { out: [o("Auto-merging app.env", "Git пробует сам совместить изменения."), o("CONFLICT (content): Merge conflict in app.env", "Обе ветки поменяли одну и ту же строку. Git не знает, какой вариант верный, и спрашивает человека.", "err"), o("Automatic merge failed; fix conflicts and then commit the result.", "Открой app.env: между <<<<<<< и ======= твой вариант (HEAD), между ======= и >>>>>>> вариант из ветки.", "err")], code: 1 };
+    }
+    if (sub === "add") {
+      if (g.merging && args.includes("app.env")) g.staged = true;
+      return A().ok([]);
+    }
+    if (sub === "commit") {
+      if (g.merging) {
+        if (!g.staged) return A().fail([er("error: Committing is not possible because you have unmerged files.", "Сначала git add app.env, когда поправишь конфликт.")]);
+        g.merging = false; g.staged = false;
+        g.heads.main.push("m7b1c9d2 Merge branch 'feature'");
+        return A().ok([o("[main 7b1c9d2] Merge branch 'feature'", "Слияние закончено коммитом слияния." + (marks() ? " Но в app.env остались маркеры <<<<<<<, и приложение не запустится!" : ""), marks() ? "err" : "")]);
+      }
+      return A().ok([o("nothing to commit, working tree clean", "Коммитить нечего.")]);
+    }
+    if (sub === "rebase") {
+      const b = args[1];
+      if (g.br !== "feature" || b !== "main") return A().fail([er("fatal: invalid upstream '" + (b || "") + "'", "В тренажёре: на ветке feature выполни git rebase main.")]);
+      if (g.dirty) return A().fail([er("error: cannot rebase: You have unstaged changes.", "Спрячь изменения: git stash.")]);
+      g.heads.feature = g.heads.main.concat(["8a1f0c3 Порт 9090 для нового балансировщика"]);
+      return A().ok([o("Successfully rebased and updated refs/heads/feature.", "Коммиты feature переписаны поверх свежего main: история стала прямой линией, но хеши коммитов новые.")]);
+    }
+    if (sub === "diff") return A().ok(env().split("\n").filter(Boolean).map((l) => o(l, /^<<<|^===|^>>>/.test(l) ? "Маркер конфликта." : "Строка файла.")));
+    return prev(t, args, io);
+  });
+
+  // ---------- деплой blue-green, приложение, npm ----------
+  const NG = "/etc/nginx/sites-enabled/portal.conf";
+  B.NG = NG;
+  B.dep = (t) => {
+    dirs(t, "/opt/portal-green");
+    A().putFile(t, "/opt/portal-green/package.json", '{\n  "name": "portal",\n  "version": "1.5.0",\n  "scripts": {\n    "start": "node server.js",\n    "migrate": "knex migrate:latest",\n    "test": "jest"\n  }\n}\n');
+    A().putFile(t, NG, "upstream portal {\n    server 127.0.0.1:8081;\n}\n\nserver {\n    listen 80;\n    server_name portal.reaktiv.ru;\n    location / {\n        proxy_pass http://portal;\n    }\n}\n", "root", 420);
+    t.dep = { mig: false, tests: false };
+    t.cwd = "/opt/portal-green";
+    return t;
+  };
+  B.app = (t) => {
+    dirs(t, "/opt/portal");
+    dirs(t, "/var/log/portal", "root");
+    A().putFile(t, "/opt/portal/package.json", '{\n  "name": "portal",\n  "version": "1.4.2",\n  "engines": { "node": ">=18" },\n  "scripts": {\n    "start": "node server.js",\n    "migrate": "knex migrate:latest",\n    "test": "jest"\n  },\n  "dependencies": {\n    "express": "^4.19.2",\n    "pg": "^8.11.3"\n  }\n}\n');
+    A().putFile(t, "/opt/portal/.env.example", "DB_HOST=localhost\nDB_PORT=5432\nDB_NAME=app\nDB_USER=app\nDB_PASS=\n");
+    A().putFile(t, "/opt/portal/.env", "DB_HOST=localhost\nDB_PORT=5433\nDB_NAME=app\nDB_USER=app\nDB_PASS=S3cr3t\n");
+    A().putFile(t, "/var/log/portal/app.log", "2026-12-15T02:00:01Z info  Starting portal 1.4.2\n2026-12-15T02:00:01Z error Error: connect ECONNREFUSED 127.0.0.1:5433\n2026-12-15T02:00:01Z error     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1607:16)\n2026-12-15T02:00:01Z fatal Database is not reachable, exiting\n", "root", 420);
+    t.app = { up: false };
+    t.cwd = "/opt/portal";
+    return t;
+  };
+  EXT.cmds.npm = (t, args) => {
+    const cwd = String(t.cwd);
+    const pk = txt(t, cwd + "/package.json");
+    if (args[0] === "-v" || args[0] === "--version") return A().ok([o("10.8.2", "Версия npm. Node.js стоит вместе с ним.")]);
+    if (pk === null) return A().fail([er("npm error code ENOENT", "Здесь нет package.json. npm запускают в папке приложения."), er("npm error path " + cwd + "/package.json", "")]);
+    const scripts = {};
+    for (const m of pk.matchAll(/"(start|migrate|test|build)":\s*"([^"]+)"/g)) scripts[m[1]] = m[2];
+    const sc = args[0] === "run" ? args[1] : args[0] === "start" || args[0] === "test" ? args[0] : null;
+    if (args[0] === "run" && !args[1]) return A().ok([o("Lifecycle scripts included in portal:", "Скрипты из раздела scripts в package.json."), ...Object.entries(scripts).map(([k, v]) => o("  " + k + ": " + v, k === "start" ? "Запуск приложения." : k === "migrate" ? "Миграции базы." : k === "test" ? "Тесты." : "Скрипт."))]);
+    if (!sc || !scripts[sc]) return A().fail([er('npm error Missing script: "' + (args[1] || args[0] || "") + '"', "Такого скрипта нет. Список: npm run")]);
+    const head = o("> portal@" + (/"version":\s*"([^"]+)"/.exec(pk) || [, "?"])[1] + " " + sc, "npm запускает скрипт " + sc + ": " + scripts[sc]);
+    if (cwd.startsWith("/opt/portal-green") && t.dep) {
+      if (sc === "migrate") { t.dep.mig = true; return A().ok([head, o("Batch 7 run: 1 migrations", "Миграция применена к базе. Старая версия (blue) с новой колонкой работает тоже: миграция совместима назад.")]); }
+      if (sc === "test") { if (!t.dep.mig) return A().fail([head, er("FAIL tests/orders.test.js: column \"paid_at\" does not exist", "Тесты новой версии ждут новую колонку: сначала npm run migrate.")]); t.dep.tests = true; return A().ok([head, o("Tests:       48 passed, 48 total", "Все тесты зелёные. Можно переключать трафик.")]); }
+      if (sc === "start") return A().ok([head, o("Server listening on :8082", "Зелёная копия уже запущена службой portal-green на 8082.")]);
+    }
+    if (t.app && cwd.startsWith("/opt/portal")) {
+      const env = txt(t, cwd + "/.env") || "";
+      const port = (/DB_PORT=(\d+)/.exec(env) || [, "5432"])[1];
+      if (sc === "start") {
+        if (port !== "5432") return A().fail([head, er("Error: connect ECONNREFUSED 127.0.0.1:" + port, "Приложение стучится в базу на порт " + port + ", а PostgreSQL слушает 5432. Порт берётся из файла .env.")]);
+        t.app.up = true;
+        return A().ok([head, o("Connected to PostgreSQL app@localhost:5432", "База найдена."), o("Server listening on :3000", "Приложение запустилось.")]);
+      }
+      if (sc === "test") return A().ok([head, o("Tests:       31 passed, 31 total", "Тесты прошли.")]);
+      if (sc === "migrate") return A().ok([head, o("Already up to date", "Новых миграций нет.")]);
+    }
+    return A().ok([head, o("done", "Скрипт выполнен.")]);
+  };
+  const METRICS = ["# HELP pg_up Whether the last scrape of metrics from PostgreSQL was able to connect to the server (1 for yes, 0 for no).", "# TYPE pg_up gauge", "pg_up 1", "pg_stat_database_numbackends{datname=\"app\"} 14", "pg_settings_max_connections 100", "pg_stat_database_deadlocks{datname=\"app\"} 0", "pg_replication_lag_seconds 0.4", "pg_database_size_bytes{datname=\"app\"} 9.1342e+09"];
+  EXT.chainOverride("curl", (prev) => (t, args, io) => {
+    const url = args.find((a) => /(localhost|127\.0\.0\.1):(8081|8082|9187)/.test(a));
+    if (!url) return prev(t, args, io);
+    const port = /:(\d+)/.exec(url)[1];
+    if (port === "9187") {
+      if (!/\/metrics/.test(url)) return A().ok([o("<h1>Postgres exporter</h1>", "Метрики по адресу /metrics.")]);
+      return A().ok(METRICS.map((l) => o(l, /^pg_up/.test(l) ? "pg_up 1: экспортер подключился к PostgreSQL. 0 значил бы, что база недоступна, на это ставят алерт." : /numbackends/.test(l) ? "Текущих подключений к базе app." : /max_conn/.test(l) ? "Предел подключений. Алерт ставят, когда занято больше 80%." : /lag/.test(l) ? "Отставание реплики в секундах." : /size/.test(l) ? "Размер базы в байтах." : "Описание метрики.")));
+    }
+    if (!t.dep) return prev(t, args, io);
+    return A().ok([o(port === "8082" ? '{"status":"ok","version":"1.5.0","color":"green"}' : '{"status":"ok","version":"1.4.2","color":"blue"}', port === "8082" ? "Зелёная копия (новая версия 1.5.0) отвечает: можно переключать." : "Синяя копия (текущая версия 1.4.2) отвечает.")]);
+  });
+
+  // ---------- hardening: sshd ----------
+  const SC = "/etc/ssh/sshd_config";
+  B.SC = SC;
+  B.hd = (t) => {
+    dirs(t, "/etc/ssh", "root");
+    A().putFile(t, SC, "# /etc/ssh/sshd_config\nPort 22\nPermitRootLogin yes\nPasswordAuthentication yes\nPubkeyAuthentication yes\n#MaxAuthTries 6\nX11Forwarding yes\n", "root", 420);
+    t.hd = { applied: null, tested: false };
+    return t;
+  };
+  const sshdVal = (c, k, d) => { const m = new RegExp("^\\s*" + k + "\\s+(\\S+)", "mi").exec(c || ""); return m ? m[1] : d; };
+  EXT.cmds.sshd = (t, args) => {
+    const c = txt(t, SC);
+    if (c === null) return A().fail([er("sshd: no hostkeys available -- exiting.", "На этом сервере sshd не настроен для тренажёра. Задание про sshd — в уроке про hardening.")]);
+    const bad = /^\s*(PermitRootLogin|PasswordAuthentication)\s+(\S+)/gim;
+    let m;
+    while ((m = bad.exec(c))) {
+      const ok = m[1].toLowerCase() === "permitrootlogin" ? ["yes", "no", "prohibit-password", "without-password", "forced-commands-only"] : ["yes", "no"];
+      if (!ok.includes(m[2])) return A().fail([er(SC + " line " + c.slice(0, m.index).split("\n").length + ": unsupported option \"" + m[2] + "\".", "Опечатка в значении. Если сейчас перезапустить ssh с таким конфигом, служба не стартует и ты потеряешь доступ к серверу. Вот зачем sshd -t.")]);
+    }
+    if (args.includes("-t")) { if (t.hd) t.hd.tested = true; return A().ok([]); }
+    if (args.includes("-T")) return A().ok([["port", sshdVal(c, "Port", "22")], ["permitrootlogin", sshdVal(c, "PermitRootLogin", "prohibit-password")], ["passwordauthentication", sshdVal(c, "PasswordAuthentication", "yes")], ["pubkeyauthentication", sshdVal(c, "PubkeyAuthentication", "yes")], ["maxauthtries", sshdVal(c, "MaxAuthTries", "6")], ["x11forwarding", sshdVal(c, "X11Forwarding", "no")]].map(([k, v]) => o(k + " " + v.toLowerCase(), "Итоговое значение параметра " + k + " с учётом значений по умолчанию.")));
+    return A().fail([er("sshd: use -t to test the config, -T to print it", "В тренажёре: sudo sshd -t и sudo sshd -T.")]);
+  };
+  EXT.chainOverride("systemctl", (prev) => (t, args, io) => {
+    const pos = args.filter((a) => !a.startsWith("-"));
+    const verb = pos[0];
+    const unit = (pos[1] || "").replace(/\.service$/, "");
+    if (t.hd && (unit === "ssh" || unit === "sshd") && (verb === "reload" || verb === "restart")) {
+      if (t.user !== "root") return prev(t, args, io);
+      const r = EXT.cmds.sshd(t, ["-t"]);
+      if (r.code) return A().fail([er("Job for ssh.service failed because the control process exited with error code.", "Конфиг с ошибкой: служба не перезапустилась. Хорошо, что старые сессии живы. Проверяй sshd -t до перезапуска.")]);
+      t.hd.applied = txt(t, SC);
+      return A().ok([]);
+    }
+    if (t.dep && unit === "nginx" && verb === "reload" && t.user === "root") t.dep.reloaded = txt(t, NG);
+    return prev(t, args, io);
+  });
+
+  // ---------- MySQL ----------
+  const DUMP = "-- MySQL dump 10.13  Distrib 8.0.40, for Linux (x86_64)\n--\n-- Host: localhost    Database: shop\n-- ------------------------------------------------------\nCREATE TABLE `orders` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `total` decimal(10,2) DEFAULT NULL,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\nINSERT INTO `orders` VALUES (1,1500.00),(2,890.50);\n-- Dump completed on 2026-12-15  3:00:01";
+  B.myRepl = (t) => { t.my.replica = { io: "No", sql: "No", behind: null }; return t; };
+  B.myBk = (t) => { dirs(t, "/home/sasha/backup"); return t; };
+  EXT.cmds.mysqldump = (t, args) => {
+    const dbs = args.filter((a) => !a.startsWith("-"));
+    if (!dbs.length) return A().fail([er("Usage: mysqldump [OPTIONS] database [tables]", "Укажи базу: mysqldump --single-transaction shop > shop.sql")]);
+    if (dbs[0] !== "shop") return A().fail([er("mysqldump: Got error: 1049: Unknown database '" + dbs[0] + "' when selecting the database", "Такой базы нет. Список: mysql -e \"SHOW DATABASES\"")]);
+    t.my.dumps.push({ single: args.includes("--single-transaction"), routines: args.includes("--routines") || args.includes("-R") });
+    return A().ok(DUMP.split("\n").map((l) => o(l, /ENGINE=InnoDB/.test(l) ? "InnoDB поддерживает транзакции, поэтому --single-transaction даёт целостный снимок без блокировки таблиц." : /^-- Dump completed/.test(l) ? "Эта строка в конце значит, что дамп дописан до конца, а не оборван." : "Строка дампа: SQL, которым базу можно восстановить.")));
+  };
+  EXT.cmds.mysql = (t, args) => {
+    const i = args.indexOf("-e");
+    const raw = i >= 0 ? args[i + 1] || "" : "";
+    const s = raw.trim().replace(/;$/, "").replace(/\s+/g, " ").toUpperCase();
+    const T = (h, rows, ex) => A().ok([o("| " + h.map((x) => x.padEnd(18)).join(" | ") + " |", "Заголовки."), ...rows.map((r) => o("| " + r.map((x) => String(x).padEnd(18)).join(" | ") + " |", ex(r))), o(rows.length + " rows in set (0.00 sec)", "")]);
+    if (!raw) return A().fail([er("ERROR: no query given", "Запрос передают через -e: mysql -e \"SHOW DATABASES\"")]);
+    if (s === "SHOW DATABASES") return T(["Database"], [["information_schema"], ["mysql"], ["shop"]], (r) => (r[0] === "shop" ? "База магазина." : "Служебная база MySQL."));
+    if (/ENGINE FROM INFORMATION_SCHEMA.TABLES/.test(s) || s === "SHOW TABLE STATUS") return T(["table_name", "engine"], [["orders", "InnoDB"], ["sessions_old", "MyISAM"]], (r) => (r[1] === "InnoDB" ? "InnoDB: транзакции, блокировки строк, восстановление после сбоя. Движок по умолчанию." : "MyISAM: без транзакций и с блокировкой всей таблицы, после сбоя может побиться. Старые таблицы переводят на InnoDB."));
+    if (/^SHOW (REPLICA|SLAVE) STATUS/.test(s)) {
+      const r = t.my.replica;
+      return A().ok([o("*************************** 1. row ***************************", ""), o("             Source_Host: 10.20.0.31", "Откуда реплика берёт изменения (основной сервер)."), o("      Replica_IO_Running: " + r.io, r.io === "Yes" ? "Поток IO качает binlog с основного сервера." : "IO-поток стоит: изменения с основного не скачиваются.", r.io === "Yes" ? "" : "err"), o("     Replica_SQL_Running: " + r.sql, r.sql === "Yes" ? "SQL-поток применяет скачанные изменения." : "SQL-поток стоит: реплика не применяет изменения.", r.sql === "Yes" ? "" : "err"), o("   Seconds_Behind_Source: " + (r.behind === null ? "NULL" : r.behind), r.behind === null ? "NULL: репликация остановлена, отставание не считается." : "Отставание в секундах. 0 — реплика догнала основной сервер."), o("          Last_SQL_Error: ", "Ошибок нет. Иначе тут был бы текст, например Duplicate entry.")]);
+    }
+    if (/^START (REPLICA|SLAVE)$/.test(s)) { t.my.replica = { io: "Yes", sql: "Yes", behind: 0 }; return A().ok([o("Query OK, 0 rows affected (0.01 sec)", "Репликация запущена. Проверь SHOW REPLICA STATUS\\G.")]); }
+    if (/^STOP (REPLICA|SLAVE)$/.test(s)) { t.my.replica = { io: "No", sql: "No", behind: null }; return A().ok([o("Query OK, 0 rows affected (0.00 sec)", "Репликация остановлена.")]); }
+    if (s === "SELECT 1") return T(["1"], [["1"]], () => "MySQL отвечает.");
+    return A().fail([er("ERROR 1064 (42000): You have an error in your SQL syntax", "В тренажёре: SHOW DATABASES, SHOW REPLICA STATUS\\G, START REPLICA, STOP REPLICA, SELECT table_name, engine FROM information_schema.tables.")]);
+  };
+
+  // ---------- LVM ----------
+  B.lvm = (t) => { t.lvm = { size: 50, used: 47, fs: false, shown: true }; return t; };
+  EXT.cmds.pvs = () => A().ok([o("  PV         VG  Fmt  Attr PSize   PFree", "Физические тома LVM: диски или разделы."), o("  /dev/sdc   vg0 lvm2 a--  <100.00g 0", "Первый диск, занят полностью."), o("  /dev/sdd   vg0 lvm2 a--  <100.00g <50.00g", "Второй диск в той же группе, половина свободна.")]);
+  EXT.cmds.vgs = (t) => A().ok([o("  VG  #PV #LV #SN Attr   VSize   VFree", "Группы томов: общий пул места из дисков."), o("  vg0   2   2   0 wz--n- 199.99g " + (100 - t.lvm.size + 49.99).toFixed(2) + "g", "В группе vg0 есть свободное место (VFree), его можно отдать логическому тому.")]);
+  EXT.cmds.lvs = (t) => A().ok([o("  LV     VG  Attr       LSize", "Логические тома: «разделы», которые можно растягивать."), o("  pgdata vg0 -wi-ao---- " + t.lvm.size + ".00g", "Том pgdata под базу, " + t.lvm.size + " ГБ, смонтирован в /var/lib/postgresql."), o("  logs   vg0 -wi-ao---- 100.00g", "Том под логи.")]);
+  EXT.cmds.lvextend = (t, args) => {
+    if (t.user !== "root") return A().fail([er("  /run/lock/lvm/V_vg0:aux: open failed: Permission denied", "Менять тома может только root: нужен sudo.")]);
+    const L = args[args.indexOf("-L") + 1] || "";
+    const lv = args.find((a) => a.startsWith("/dev/"));
+    if (!/\/dev\/(vg0\/pgdata|mapper\/vg0-pgdata)/.test(lv || "")) return A().fail([er("  Volume group \"" + (lv || "") + "\" not found", "Путь к тому: /dev/vg0/pgdata")]);
+    const m = /^\+(\d+)G$/i.exec(L);
+    if (!m) return A().fail([er("  Please specify either size or extents but not both.", "Размер так: -L +20G (плюс 20 гигабайт).")]);
+    t.lvm.size += +m[1];
+    const r = args.includes("-r") || args.includes("--resizefs");
+    if (r) t.lvm.fs = true;
+    const out = [o("  Size of logical volume vg0/pgdata changed from " + (t.lvm.size - m[1]) + ".00 GiB to " + t.lvm.size + ".00 GiB.", "Том стал больше."), o("  Logical volume vg0/pgdata successfully resized.", "")];
+    if (r) out.push(o("resize2fs 1.47.0 (5-Feb-2023)", "-r сразу растянул и файловую систему, без размонтирования."), o("The filesystem on /dev/mapper/vg0-pgdata is now " + t.lvm.size * 262144 + " (4k) blocks long.", "Файловая система заняла весь том. Место видно в df -h."));
+    else out.push(o("  (файловая система не изменена)", "Без -r файловая система осталась прежней: нужно ещё resize2fs (ext4) или xfs_growfs (xfs)."));
+    return A().ok(out);
+  };
+  EXT.chainOverride("df", (prev) => (t, args, io) => {
+    const r = prev(t, args, io);
+    if (!t.lvm.shown) return r;
+    const fs = t.lvm.fs ? t.lvm.size : 50;
+    const used = t.lvm.used;
+    const pct = Math.round((used / fs) * 100);
+    const line = o("/dev/mapper/vg0-pgdata " + String(fs).padStart(4) + "G  " + used + "G  " + String(fs - used).padStart(3) + "G  " + pct + "% /var/lib/postgresql", pct > 90 ? "Раздел базы почти полон." : "Места под базу хватает.", pct > 90 ? "err" : "");
+    if (Array.isArray(r)) return r.concat([line]);
+    if (r && r.out) return { ...r, out: r.out.concat([line]) };
+    return r;
+  });
+}
+
+}
+
+/* ext/top/zz-exams.js */
+{
+// Экзамены модулей: после каждого модуля практическая задача без плана, только ситуация.
+// Начинается с входа на сервер по ssh, задачи берутся из практики модуля, подсказки снижают оценку
+// и отправляют эти задачи в «Повторить». Следующий модуль открывается после экзамена (так работают инциденты модуля).
+// Пары задач подобраны скриптом /workspace/reaktiv-audit/analyze/pick-exams.mjs: вместе решаются эталонами, по отдельности нет.
+{
+  const PICKS = {"lx1":["lx1-2:8","lx1-3:6"],"lx2":["lx2-2:9","lx2-3:8"],"lx3":["lx3-2:6","lx3-3:7"],"lx4":["lx4-2:10","lx4-3:7"],"lx5":["lx5-4:11","lx5-5:11"],"lx6":["lx6-4:11","lx6-5:11"],"sh":["sh-4:9","sh-5:10"],"os":["os-3:9","os-4:11"],"st":["st-1:5"],"nt":["nt-2:7","nt-3:7"],"net2":["net2-4:11","net2-5:11"],"sec":["sec-4:10","sec-5:10"],"hd":["hd-1:5"],"rh":["rh-2:6","rh-3:6"],"net3":["net3-3:6","net3-4:6"],"win":["win-4:6","win-5:6"],"dk":["dk-2:7","dk-3:8"],"dk2":["dk2-4:9","dk2-5:9"],"ng":["ng-2:10","ng-3:10"],"ng2":["ng2-3:10","ng2-4:10"],"ap":["ap-2:10","ap-3:10"],"pg":["pg-2:10","pg-3:10"],"pg2":["pg2-4:10","pg2-5:10"],"pg3":["pg3-2:6","pg3-3:5"],"my":["my-1:5","my-2:5"],"ci":["ci-2:10","ci-3:10"],"gl":["gl-5:9"],"jk":["jk-1:6","jk-4:6"],"ga":["ga-3:5"],"dep":["dep-1:5"],"app":["app-1:5"],"gt":["gt-1:5"],"an":["an-1:11","an-3:11"],"an2":["an2-2:11","an2-5:11"],"an3":["an3-2:5"],"mn":["mn-2:11","mn-3:11"],"elk":["elk-2:5","elk-3:5"],"kf":["kf-2:9","kf-4:11"],"k8":["k8-2:11","k8-3:11"],"k82":["k82-2:10","k82-5:9"],"osh":["osh-1:5","osh-2:5"],"biz":["biz-4:8","biz-5:8"],"iv":["iv-4:8","iv-5:8"]};
+  const SIT = {"lx1":"На новом сервере web01 нужно освоиться: найти нужные файлы и подготовить рабочие заметки.","lx2":"Коллега жалуется, что не может прочитать и поправить файлы проекта. Разберись с файлами и правами.","lx3":"Пользователи жалуются, что сайт тормозит и иногда не открывается. Проверь процессы и службы.","lx4":"Мониторинг пишет, что на сервере кончается место и что-то не так с пакетами. Разберись.","lx5":"Руководитель просит быстро вытащить данные из логов и упаковать нужное в архив.","lx6":"После ночных работ на сервере что-то не стартует и подозрительно расходуются ресурсы.","sh":"Рутина отнимает время: автоматизируй её скриптом.","os":"Сервер на российской ОС ведёт себя не так, как Ubuntu. Наведи порядок с пакетами и защитой.","st":"База упирается в место на диске, а останавливать её нельзя.","nt":"Пользователи пишут: «сайт не открывается». Найди, где рвётся сеть.","net2":"Сеть ведёт себя странно: часть адресов недоступна. Разберись по слоям.","sec":"Служба безопасности прислала замечания по серверу. Закрой их.","hd":"Аудит безопасности: сервер слишком открыт для входа снаружи.","rh":"Новый сервер на РЕД ОС: сервисы не видны снаружи, а приложение просит настроек ядра.","net3":"В офисе проблемы с сетью: VPN и выход в интернет у части сети не работают.","win":"Бухгалтерия пишет: не пускает в домен и нет доступа к общей папке.","dk":"Нужно поднять сервис в Docker и убедиться, что он работает.","dk2":"Контейнеры теряют данные и образы собираются неправильно. Исправь.","ng":"Надо поднять сайт за Nginx, а он отвечает ошибкой.","ng2":"Пользователи видят 502 и 504 у сайта за Nginx-прокси.","ap":"На сервере рядом с Nginx живёт Apache, и что-то перестало открываться.","pg":"Нужно срочно проверить базу и сделать бэкап перед работами.","pg2":"Разработчики просят данные из базы, а реплика ведёт себя подозрительно.","pg3":"Деплой завис на базе, сайт не отвечает.","my":"Магазин на MySQL: перед обновлением нужен бэкап, а реплика встала.","ci":"Пайплайн упал, релиз стоит. Почини.","gl":"В GitLab CI падает сборка ветки, команда ждёт.","gt":"Нужно влить ветку коллеги, а Git сообщает о конфликте.","jk":"Сборка в Jenkins не проходит, а релиз сегодня.","ga":"Workflow в GitHub Actions выкатывает непроверенный код.","dep":"Сегодня релиз новой версии портала, сайт не должен упасть ни на минуту.","app":"Приложение не запускается после переезда, разработчиков нет на связи.","an":"Нужно раскатить настройку на серверы через Ansible.","an2":"Плейбук работает нестабильно и при повторном запуске что-то ломает.","an3":"Роль Ansible нужно настроить под группу серверов без правки самой роли.","mn":"Мониторинг молчит, хотя сервер явно в беде. Почини наблюдение и алерты.","elk":"Логи перестали появляться в Kibana, а диск сервера логов заполняется.","kf":"Заказы застряли в очереди Kafka, клиенты ждут.","k8":"Приложение в Kubernetes не поднимается.","k82":"Сервис в Kubernetes недоступен пользователям.","osh":"Нужно развернуть стенд в OpenShift и открыть его наружу.","biz":"Пришла рабочая задача от бизнеса, её нужно сделать как в настоящей команде.","iv":"Тестовое задание на собеседовании: реши его в терминале."};
+  const LOGIN = ["ssh sasha@web01", "ssh web01", "ssh sasha@10.20.1.15", "ssh 10.20.1.15"];
+  const firstLogin = (t) => { const r = t.ran || []; const i = r.findIndex((c) => /^ssh\s/.test(c.trim())); const j = r.findIndex((c) => !/^ssh\s/.test(c.trim())); return i >= 0 && (j < 0 || i < j) && !!(t.flags && t.flags.mxIn); };
+  const exams = {};
+  for (const mid of Object.keys(PICKS)) {
+    if (!PICKS[mid]) continue;
+    const inc = { id: "mx-" + mid, mod: mid, t: "Экзамен модуля", lvl: "free", exam1: true, src: PICKS[mid].slice(), ticket: [], plan: [], hints: [], sol: [], bad: [], cause: "", pro: [], setup: (t) => t, check: () => false };
+    exams[mid] = inc;
+    EXT.incidents.push(inc);
+  }
+  EXT.mx = { exams, firstLogin };
+  EXT.chainOverride("ssh", (prev) => (t, args, io) => {
+    if (!t.flags || !t.flags.mx || t.flags.mxIn) return prev(t, args, io);
+    const tgt = args.filter((a) => !a.startsWith("-")).pop() || "";
+    if (!/^(sasha@)?(web01|10\.20\.1\.15)$/.test(tgt)) return EXT.api.fail([EXT.api.err("ssh: Could not resolve hostname " + tgt + ": Name or service not known", "Сервер называется web01 (10.20.1.15), учётка sasha.")]);
+    t.flags.mxIn = true;
+    return EXT.api.ok([
+      EXT.api.out("Welcome to Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-49-generic x86_64)", "Ты зашёл на сервер. Дальше команды выполняются уже на нём."),
+      EXT.api.out("Last login: Tue Dec 15 08:58:12 2026 from 10.20.0.50", "Последний вход: время и адрес, с которого заходили."),
+    ]);
+  });
+  EXT.patches.push(() => {
+    const L = (id) => EXT.api.lesson(id);
+    const modOf = (mid) => za.find((m) => m.id === mid) || (EXT.modules.find((e) => e.mod.id === mid) || {}).mod;
+    for (const mid of Object.keys(exams)) {
+      const inc = exams[mid];
+      const m = modOf(mid);
+      if (!m) continue;
+      const steps = inc.src.map((k) => { const [lid, i] = k.split(":"); return L(lid).steps[+i]; });
+      inc.t = "Экзамен: " + String(m.t).replace(/^По резюме: /, "");
+      inc.ticket = [
+        "🧑‍💻 Утро. Ты включил рабочий ноутбук, вошёл в систему и открыл терминал. Сервер: web01 (10.20.1.15), твоя учётка sasha.",
+        "📌 " + (SIT[mid] || "Задача по теме модуля."),
+        ...steps.map((s, i) => (steps.length > 1 ? i + 1 + ". " : "") + s.goal),
+        "Плана нет, решай сам с самого начала. Подсказки есть, но каждая снижает оценку, а задачи с подсказкой уйдут в «Повторить».",
+      ];
+      inc.plan = ["Зайди на сервер web01 по ssh.", ...steps.map((s) => s.goal)];
+      inc.setup = (t) => { steps.forEach((s) => s.setup && s.setup(t)); t.flags = t.flags || {}; t.flags.mx = true; t.flags.mxIn = false; return t; };
+      inc.check = (t) => firstLogin(t) && steps.every((s) => { try { return !!s.check(t); } catch (e) { return false; } });
+      inc.hints = [0, 1, 2].map((h) => (h === 0 ? "Сначала вход: ssh sasha@web01. " : "") + steps.map((s) => s.hints[h]).join(" Потом: "));
+      inc.sol = ["ssh sasha@web01", ...steps.flatMap((s) => s.sol)];
+      inc.bad = steps.length > 1 ? ["ssh sasha@web01", ...steps[0].sol] : steps[0].sol.slice();
+      inc.cause = "Экзамен проверяет навыки модуля «" + m.t + "»: " + steps.map((s) => s.goal.replace(/\.$/, "")).join("; ") + ".";
+      inc.pro = steps.flatMap((s) => (s.why || []).slice(0, 2));
+      m.inc = (m.inc || []).concat([inc.id]);
+    }
+  });
+  EXT.mx.LOGIN = LOGIN;
 }
 
 }
@@ -66494,7 +67250,7 @@ Mv += "\n" + EXT.css;
   }
   function Yv(t) {
     let e = 0;
-    for (; e < yn.length && (Ef(t, yn[e]) || yn[e].m.open);) e++;
+    let L = -1; yn.forEach((x, i) => { if (x.k === "l" && Ef(t, x)) L = i; }); for (; e < yn.length && (Ef(t, yn[e]) || e < L);) e++;
     return e;
   }
   function Nf(t) {
@@ -67839,7 +68595,7 @@ Mv += "\n" + EXT.css;
                   : 10;
               (n((E) => {
                 let G = Rc(E, L);
-                return { ...G, inc: { ...G.inc, [H]: { xp: L, at: Date.now(), hints: w } } };
+                return EXT.rv.examDone({ ...G, inc: { ...G.inc, [H]: { xp: L, at: Date.now(), hints: w } } }, H, w);
               }),
                 X.fly("+" + L + " XP"),
                 In((E) => yf(E, H, _.lvl === "free" ? "free" : "guided", C)),
@@ -67878,7 +68634,7 @@ Mv += "\n" + EXT.css;
           _.ids[_.i] + _.i,
         );
       } else {
-        let _ = yn.slice(0, ja).find((x) => x.m.open && !Ef(t, x)) || yn[ja];
+        let _ = yn.slice(0, ja).find((x) => x.k === "l" && !Ef(t, x)) || yn[ja];
         Qe = (0, f.jsxs)(j.Fragment, {
           children: [
             (0, f.jsxs)("div", {

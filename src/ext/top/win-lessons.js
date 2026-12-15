@@ -13,7 +13,6 @@
     after: "net3",
     mod: {
       id: "win",
-      open: true,
       t: "По резюме: Windows Server и AD",
       ico: "🪟",
       g: ["#1F5C99", "#3E86C8"],

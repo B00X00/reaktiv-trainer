@@ -1,0 +1,15 @@
+EXT.docTitles.an3 = "По резюме: Ansible роли";
+EXT.docTitles.app = "По резюме: код приложения";
+EXT.docTitles.hd = "По резюме: hardening";
+EXT.docTitles.my = "По резюме: MySQL";
+EXT.docTitles.st = "По резюме: хранилища";
+const d3 = (c, m, s, syn, fl, ex, look) => EXT.docs.push({ c, m, s, syn, fl, ex, look });
+d3("ansible-galaxy", "an3", "создаёт заготовки ролей Ansible и ставит роли сообщества", "ansible-galaxy init roles/ИМЯ", [["init roles/ИМЯ", "создать структуру роли"], ["install ИМЯ", "поставить роль из Galaxy"]], ["ansible-galaxy init roles/nginx"], "После init в роли есть tasks, handlers, templates, defaults, vars, meta.");
+d3("npm", "app", "менеджер пакетов Node.js: запуск скриптов приложения", "npm run | npm start | npm test | npm ci", [["run", "список скриптов из package.json"], ["start", "запустить приложение"], ["run migrate", "выполнить скрипт migrate"], ["ci", "поставить зависимости строго по package-lock.json"]], ["npm -v"], "Скрипты берутся из раздела scripts в package.json.");
+d3("sshd", "hd", "сервер SSH: проверка и просмотр конфига", "sudo sshd -t | sudo sshd -T", [["-t", "проверить /etc/ssh/sshd_config, тишина значит ошибок нет"], ["-T", "показать итоговые значения параметров"]], ["sudo sshd -t"], "Всегда sshd -t перед reload ssh, чтобы не потерять доступ.");
+d3("mysql", "my", "консольный клиент MySQL", "mysql -e \"ЗАПРОС\"", [["-e \"SHOW DATABASES\"", "список баз"], ["-e \"SHOW REPLICA STATUS\\G\"", "статус репликации"], ["-e \"START REPLICA\"", "запустить репликацию"]], ["mysql -e \"SHOW DATABASES\""], "В статусе реплики смотри два потока Yes и Seconds_Behind_Source.");
+d3("mysqldump", "my", "выгружает базу MySQL в SQL-файл", "mysqldump --single-transaction --routines БАЗА > файл.sql", [["--single-transaction", "целостный дамп без блокировки InnoDB-таблиц"], ["--routines", "добавить хранимые процедуры"]], ["mysqldump --single-transaction shop | tail -1"], "В конце дампа должна быть строка Dump completed.");
+d3("pvs", "st", "физические тома LVM", "sudo pvs", [], ["sudo pvs"], "Диски в группах LVM и свободное место на них.");
+d3("vgs", "st", "группы томов LVM", "sudo vgs", [], ["sudo vgs"], "VFree — сколько места можно отдать томам.");
+d3("lvs", "st", "логические тома LVM", "sudo lvs", [], ["sudo lvs"], "LSize показывает текущий размер тома, VG показывает группу, в которой он лежит.");
+d3("lvextend", "st", "увеличивает логический том LVM", "sudo lvextend -r -L +20G /dev/vg0/ТОМ", [["-L +20G", "на сколько увеличить"], ["-r", "сразу растянуть файловую систему"]], ["sudo lvs"], "Без -r файловая система останется прежнего размера.");

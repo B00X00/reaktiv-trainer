@@ -579,4 +579,12 @@
     "\n.rvtopics{margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--card);box-shadow:0 1px 0 var(--ln)}" +
     "\n.rvtl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}" +
     "\n.rvt{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(127,127,127,.12);color:var(--tx2)}";
+  // экзамен модуля: если брал подсказки, задачи экзамена уходят в «Повторить»
+  rv.examDone = (cs, id, hints) => {
+    const inc = co[id];
+    if (!inc || !inc.exam1 || !hints) return cs;
+    let r = cs;
+    for (const k of inc.src || []) r = rv.mark(r, k, "s") || r;
+    return r;
+  };
 }

@@ -14,7 +14,6 @@
     after: "jk",
     mod: {
       id: "ga",
-      open: true,
       t: "По резюме: GitHub Actions",
       ico: "🐙",
       g: ["#24292F", "#57606A"],

@@ -10,7 +10,6 @@
     after: "mn",
     mod: {
       id: "elk",
-      open: true,
       t: "По резюме: логи в ELK",
       ico: "🦌",
       g: ["#005571", "#00A3A1"],

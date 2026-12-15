@@ -9,7 +9,6 @@
     after: "sec",
     mod: {
       id: "rh",
-      open: true,
       t: "По резюме: RHEL, firewalld, sysctl",
       ico: "🎩",
       g: ["#8B2E2E", "#B85050"],

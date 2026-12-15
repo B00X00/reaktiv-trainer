@@ -31560,7 +31560,7 @@ ERROR: Job failed: exit code 1`));
   }
   function Yv(t) {
     let e = 0;
-    for (; e < yn.length && (Ef(t, yn[e]) || yn[e].m.open);) e++;
+    let L = -1; yn.forEach((x, i) => { if (x.k === "l" && Ef(t, x)) L = i; }); for (; e < yn.length && (Ef(t, yn[e]) || e < L);) e++;
     return e;
   }
   function Nf(t) {
@@ -32905,7 +32905,7 @@ ERROR: Job failed: exit code 1`));
                   : 10;
               (n((E) => {
                 let G = Rc(E, L);
-                return { ...G, inc: { ...G.inc, [H]: { xp: L, at: Date.now(), hints: w } } };
+                return EXT.rv.examDone({ ...G, inc: { ...G.inc, [H]: { xp: L, at: Date.now(), hints: w } } }, H, w);
               }),
                 X.fly("+" + L + " XP"),
                 In((E) => yf(E, H, _.lvl === "free" ? "free" : "guided", C)),
@@ -32944,7 +32944,7 @@ ERROR: Job failed: exit code 1`));
           _.ids[_.i] + _.i,
         );
       } else {
-        let _ = yn.slice(0, ja).find((x) => x.m.open && !Ef(t, x)) || yn[ja];
+        let _ = yn.slice(0, ja).find((x) => x.k === "l" && !Ef(t, x)) || yn[ja];
         Qe = (0, f.jsxs)(j.Fragment, {
           children: [
             (0, f.jsxs)("div", {
