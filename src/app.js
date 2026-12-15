@@ -22080,8 +22080,8 @@ COPY public.orders FROM stdin;
       s = t.hints === 0 && t.miss <= 3 ? 3 : t.hints <= 2 && t.miss <= 8 ? 2 : 1;
     return { xp: n, stars: s, secs: e };
   }
-  function A1({ sc: t, onExit: e, onWin: n, fx: s }) {
-    let [a, l] = (0, _e.useState)(() => nS()),
+  function A1({ sc: t, onExit: e, onWin: n, fx: s, rv: R }) {
+    let [a, l] = (0, _e.useState)(() => EXT.rv.takeHard(t.id) || nS()),
       [i, o] = (0, _e.useState)(""),
       [r, c] = (0, _e.useState)([]),
       [u, g] = (0, _e.useState)(-1),
@@ -22118,13 +22118,13 @@ COPY public.orders FROM stdin;
         ) {
           q.current = !0;
           let U = oS(B);
-          setTimeout(() => n(U.xp, U.stars, U.secs, B.hints, B.miss), 600);
+          setTimeout(() => n(U.xp, U.stars, U.secs, B.helped ? Math.max(B.hints, 3) : B.hints, B.miss), 600);
         }
         (l(B), D.trim() && a.loc !== "pass" && c((U) => [...U, D].slice(-50)), g(-1), o(""));
       },
       h = () => {
         if (!a.done) {
-          (s.hap(10), l({ ...a, hints: a.hints + 1, lines: [...a.lines, { k: "tip", t: "\u{1F4A1} " + sS(a, t) }] }));
+          (s.hap(10), a.hints + 1 === 3 && R && R.mark(), l({ ...a, hints: a.hints + 1, lines: [...a.lines, { k: "tip", t: "\u{1F4A1} " + sS(a, t) }] }));
           try {
             k.current?.focus();
           } catch {}
@@ -22168,8 +22168,7 @@ COPY public.orders FROM stdin;
             (0, zt.jsx)("span", { children: a.vpn ? "\u{1F512} VPN есть" : "\u{1F513} VPN нет" }),
           ],
         }),
-        (0, zt.jsxs)("div", {
-          className: "qterm",
+        R && !a.done && !a.helped ? (0, zt.jsx)(EXT.rv.IdkBtn, { onClick: () => { R.mark(); l({ ...a, helped: true }); } }) : null, a.helped && !a.done ? (0, zt.jsx)(EXT.rv.Help, { d: EXT.rv.helpHard(t) }) : null, EXT.rv.hBlock(R, t, a), (0, zt.jsxs)("div", { className: "qterm",
           onClick: () => {
             try {
               k.current?.focus();
@@ -23251,7 +23250,7 @@ COPY public.orders FROM stdin;
   function H1(t) {
     let e = Date.now();
     return Object.keys(t.srs)
-      .filter((n) => Ma[n] && t.srs[n].w > 0 && t.srs[n].b < 3 && t.srs[n].d <= e)
+      .filter((n) => Ma[n] && EXT.rv.qOk(n) && t.srs[n].w > 0 && t.srs[n].b < 3 && t.srs[n].d <= e)
       .sort((n, s) => t.srs[n].d - t.srs[s].d);
   }
   function hc(t) {
@@ -23265,11 +23264,9 @@ COPY public.orders FROM stdin;
     let n = H1(t),
       s = [],
       a = (i) => {
-        !s.includes(i) && s.length < B1 && s.push(i);
+        !s.includes(i) && s.length < B1 && EXT.rv.qOk(i) && s.push(i);
       };
-    if (e === "review")
-      return (
-        n.forEach(a),
+    if (e === "weak") return (EXT.rv.qWeakIds().forEach(a), s); if (e === "review") return ( EXT.rv.qWeakIds().forEach(a), n.forEach(a),
         Object.keys(t.srs)
           .filter((i) => Ma[i])
           .sort((i, o) => t.srs[i].b - t.srs[o].b || t.srs[o].w - t.srs[i].w)
@@ -23592,9 +23589,9 @@ COPY public.orders FROM stdin;
   }
   function of(t) {
     let [e, n] = (0, it.useState)(() => uS(t)),
-      [s, a] = (0, it.useState)(t.startHard ? "hard" : "home"),
+      [rvS] = (0, it.useState)(() => EXT.rv.takeSnap()), [s, a] = (0, it.useState)(rvS ? rvS.s : t.startHard ? "hard" : "home"),
       [l, i] = (0, it.useState)("lx"),
-      [o, r] = (0, it.useState)(null),
+      [o, r] = (0, it.useState)(rvS && rvS.o ? rvS.o : null),
       [c, u] = (0, it.useState)([]),
       [g, d] = (0, it.useState)([]),
       [m, y] = (0, it.useState)([]),
@@ -23603,13 +23600,11 @@ COPY public.orders FROM stdin;
       [x, S] = (0, it.useState)(!1),
       [D, Y] = (0, it.useState)({}),
       [B, U] = (0, it.useState)(0),
-      [P, O] = (0, it.useState)("disk"),
+      [P, O] = (0, it.useState)(rvS && rvS.id ? rvS.id : "disk"),
       [W, Lt] = (0, it.useState)(0),
       [Ut, gt] = (0, it.useState)(null),
       $ = (0, it.useRef)(1);
-    ((0, it.useEffect)(() => {
-      dS(e);
-    }, [e]),
+    ((0, it.useEffect)(() => { dS(e); }, [e]), (0, it.useEffect)(() => { if (EXT.rv.autostart) { const m = EXT.rv.autostart; EXT.rv.autostart = ""; Ga(m); } }, []),
       (0, it.useEffect)(() => {
         try {
           let w = t.dark ? "#1B1A18" : "#E8E4DC";
@@ -23620,7 +23615,7 @@ COPY public.orders FROM stdin;
         let w = oe(Date.now());
         e.day !== w && n((C) => ({ ...C, day: w, dayXp: 0 }));
       }, [e.day]));
-    let Zt = t.oldXp + e.xp,
+    let Zt = ((EXT.rv.cs = t.rvCs), t.oldXp + e.xp),
       rt = je(Zt),
       at = Math.max(Vl(e), t.oldStreak),
       be = e.day === oe(Date.now()) ? e.dayXp : 0,
@@ -23691,8 +23686,7 @@ COPY public.orders FROM stdin;
             (C.goalDone = C.day)));
       },
       Ga = (w) => {
-        let C = M1(e, w);
-        if (C.length) {
+        let C = M1(e, w); if (!C.length) { X.toast("\u{1F512}", w === "weak" ? "Слабых мест пока нет" : w === "review" ? "Пока нечего повторять. Пройди несколько уроков" : "Вопросы по этой теме откроются после уроков"); return; } if (C.length) {
           (X.snd("tap"),
             X.hap(10),
             r({
@@ -23762,8 +23756,7 @@ COPY public.orders FROM stdin;
           }
           let Ya = ys(we, je(t.oldXp + we.xp).l, Math.max(Vl(we), t.oldStreak));
           ((we = Ya.n),
-            Ha(Pn, we),
-            n(we),
+            Ha(Pn, we), n(we), o.att === 0 && EXT.rv.qClear(t, G),
             Ya.got.forEach((nn, Es) =>
               setTimeout(
                 () => {
@@ -23793,7 +23786,7 @@ COPY public.orders FROM stdin;
             nt >= 3 && (nt === 3 || nt === 5 || nt % 5 === 0) && X.conf(C.clientX, C.clientY, 18 + Math.min(nt, 20)),
             Zn && setTimeout(() => q({ stage: 0, txt: "", ico: "" }), 900));
         } else {
-          let V = o.att + 1;
+          let V = o.att + 1; V === 1 && EXT.rv.qMark(t, G);
           if ((X.snd("bad"), X.hap([12, 60, 12]), V >= 2)) {
             let nt = e.srs[G] || { b: 0, d: 0, w: 0, r: 0 };
             n({ ...e, srs: { ...e.srs, [G]: { b: 0, d: I + O1[0], w: nt.w + 1, r: nt.r } } });
@@ -23835,6 +23828,7 @@ COPY public.orders FROM stdin;
           r({
             ...o,
             i: o.i + 1,
+            idk: !1,
             att: 0,
             wrong: [],
             hint: !1,
@@ -23897,8 +23891,7 @@ COPY public.orders FROM stdin;
           re = ys(Ae, je(t.oldXp + Ae.xp).l, Math.max(Vl(Ae), t.oldStreak));
         ((Ae = re.n),
           Ha(Se, Ae),
-          n(Ae),
-          gt({ id: w.id, xp: Jt, stars: L, secs: E, hints: G, miss: I, first: nt, best: !!V && C > V.best }),
+          n(Ae), G < 3 && EXT.rv.hClear(t, w.id), gt({ id: w.id, xp: Jt, stars: L, secs: E, hints: G, miss: I, first: nt, best: !!V && C > V.best }),
           a("hardfin"));
         try {
           window.scrollTo(0, 0);
@@ -24624,7 +24617,7 @@ COPY public.orders FROM stdin;
                     children: [
                       (0, p.jsxs)("div", {
                         style: { fontWeight: 900, marginBottom: 4 },
-                        children: ["\u{1F4A1} ", o.att > 0 ? "Не то. Подсказка, попробуй ещё раз" : "Подсказка"],
+                        children: ["\u{1F4A1} ", o.att > 0 && !o.idk ? "Не то. Подсказка, попробуй ещё раз" : "Подсказка"],
                       }),
                       o.att > 0 && o.lastBad
                         ? (0, p.jsx)("div", {
@@ -24651,7 +24644,7 @@ COPY public.orders FROM stdin;
                     },
                     children: "\u{1F4A1} Подсказка (за ответ 7 XP вместо 10)",
                   }),
-            o.res ? (0, p.jsx)("div", { style: { height: o.why ? 400 : 200 } }) : null,
+            !o.res && !o.idk ? (0, p.jsx)(EXT.rv.IdkBtn, { onClick: () => { X.hap(8); EXT.rv.qMark(t, w); r({ ...o, idk: true, hint: true, att: Math.max(o.att, 1) }); } }) : null, o.idk && !o.res ? (0, p.jsx)(EXT.rv.Help, { d: EXT.rv.helpQuest({ ws, re, cmds: ce || (E && E.k === "chips" ? [E.a.join(" ")] : []), opt: C.mc ? C.mc[1][0] : "", walk: E && E.k === "order" ? E.a : null }) }) : null, o.att > 0 && !o.res ? EXT.rv.qBlock(t, w, s, o) : null, o.res ? (0, p.jsx)("div", { style: { height: o.why ? 400 : 200 } }) : null,
             o.res
               ? (0, p.jsx)("div", {
                   className: "qsheet " + (o.res === "fail" ? "bad" : "ok"),
@@ -24724,9 +24717,7 @@ COPY public.orders FROM stdin;
                             ],
                           })
                         : null,
-                      (0, p.jsx)("button", {
-                        className: "qb pulse",
-                        onClick: po,
+                      (o.res === "fail" || o.res === "help" ? EXT.rv.qBlock(t, w, s, o) : null), (0, p.jsx)("button", { className: "qb pulse", onClick: po,
                         children: I ? "Дальше →" : "Финиш \u{1F3C1}",
                       }),
                       (0, p.jsx)("div", {
@@ -24900,7 +24891,7 @@ COPY public.orders FROM stdin;
               children: [
                 (0, p.jsx)("button", {
                   className: "qb pulse",
-                  onClick: () => Ga(o.mode === "review" ? "review" : E.id),
+                  onClick: () => Ga(o.mode === "review" || o.mode === "weak" ? o.mode : E.id),
                   children: "Ещё одна сессия \xB7 3 мин ▶",
                 }),
                 (0, p.jsx)("button", {
@@ -24928,7 +24919,7 @@ COPY public.orders FROM stdin;
               window.scrollTo(0, 0);
             } catch {}
           },
-          onWin: (C, L, E, G, I) => xs(w, C, L, E, G, I),
+          onWin: (C, L, E, G, I) => xs(w, C, L, E, G, I), rv: { mark: () => EXT.rv.hMark(t, w.id), open: (tg, st) => EXT.rv.open(tg, { kind: "hard", label: "Сложный режим", hs: st, snap: { s: "hardplay", id: w.id } }) },
           fx: { hap: X.hap, snd: (C) => X.snd(C) },
         },
         w.id + W,
@@ -25534,7 +25525,7 @@ COPY public.orders FROM stdin;
                 ],
               })
             : null,
-          (0, p.jsxs)("div", {
+          (0, p.jsx)(EXT.rv.WeakCard, { cs: t.rvCs, onOpen: t.rvOpenWeak }), (0, p.jsxs)("div", {
             className: "qh",
             style: { display: "flex", justifyContent: "space-between", alignItems: "baseline" },
             children: [
@@ -25731,7 +25722,7 @@ COPY public.orders FROM stdin;
         }),
           (Cn[t.id] = s));
       });
-      ((rS = Object.keys(Ma).length),
+      (EXT.rv.hideInit(), (rS = Object.keys(Ma).length),
         (R1 = {
           mc: "❓ Вопрос",
           shot: "\u{1F4F8} Что на скриншоте",
@@ -31789,18 +31780,18 @@ ERROR: Job failed: exit code 1`));
     }
     return n;
   }
-  function KS({ s: t, seed: e, onDone: n, fx: s }) {
+  function KS({ s: t, seed: e, onDone: n, fx: s, rv: R }) {
     let a = (0, j.useMemo)(() => IS(t.o.length, e), [t, e]),
-      [l, i] = (0, j.useState)([]),
+      [l, i] = (0, j.useState)([]), [hp, setHp] = (0, j.useState)(!1),
       [o, r] = (0, j.useState)(""),
       c = (u) => {
         if (o || l.includes(u)) return;
         if (u === 0) {
-          (r("ok"), s.snd("ok"), s.hap(12), n(l.length === 0));
+          (r("ok"), s.snd("ok"), s.hap(12), n(l.length === 0 && !hp));
           return;
         }
         let g = [...l, u];
-        (i(g), s.snd("bad"), s.hap([10, 40, 10]), g.length >= 2 && (r("fail"), n(!1)));
+        (i(g), g.length === 1 && R && R.mark(), s.snd("bad"), s.hap([10, 40, 10]), g.length >= 2 && (r("fail"), n(!1)));
       };
     return (0, f.jsxs)("div", {
       children: [
@@ -31831,9 +31822,7 @@ ERROR: Job failed: exit code 1`));
             ),
           ),
         }),
-        l.length === 1 && !o
-          ? (0, f.jsxs)("div", {
-              className: "hintb",
+        R && !o && !hp ? (0, f.jsx)(EXT.rv.IdkBtn, { onClick: () => { setHp(!0); R.mark(); } }) : null, hp ? (0, f.jsx)(EXT.rv.Help, { s: t }) : null, l.length === 1 && !o ? (0, f.jsxs)("div", { className: "hintb",
               children: ["\u{1F4A1} ", t.h || "Не совсем. Перечитай теорию выше и попробуй ещё раз."],
             })
           : null,
@@ -31849,22 +31838,18 @@ ERROR: Job failed: exit code 1`));
                 (0, f.jsx)(bs, { s: t.e }),
               ],
             })
-          : null,
-      ],
-    });
-  }
-  function PS({ s: t, onDone: e, fx: n }) {
-    let [s, a] = (0, j.useState)(""),
-      [l, i] = (0, j.useState)(0),
+          : null, (l.length >= 1 || hp) && R && R.target ? (0, f.jsx)(EXT.rv.RvBlock, { tg: R.target, why: hp ? "idk" : "wrong", onOpen: () => R.open(R.target) }) : null, ], }); } 
+  function PS({ s: t, onDone: e, fx: n, rv: R }) {
+    let [s, a] = (0, j.useState)(""), [l, i] = (0, j.useState)(0), [hp, setHp] = (0, j.useState)(!1),
       [o, r] = (0, j.useState)(""),
       c = () => {
         if (o || !s.trim()) return;
         if (sa(s, t.a)) {
-          (r("ok"), n.snd("ok"), n.hap(12), e(l === 0));
+          (r("ok"), n.snd("ok"), n.hap(12), e(l === 0 && !hp));
           return;
         }
         let u = l + 1;
-        (i(u), n.snd("bad"), n.hap([10, 40, 10]), u >= 2 && (r("fail"), e(!1)));
+        (i(u), u === 1 && R && R.mark(), n.snd("bad"), n.hap([10, 40, 10]), u >= 2 && (r("fail"), e(!1)));
       };
     return (0, f.jsxs)("div", {
       children: [
@@ -31903,9 +31888,7 @@ ERROR: Job failed: exit code 1`));
                 }),
           ],
         }),
-        l === 1 && !o
-          ? (0, f.jsxs)("div", {
-              className: "hintb",
+        R && !o && !hp ? (0, f.jsx)(EXT.rv.IdkBtn, { onClick: () => { setHp(!0); R.mark(); } }) : null, hp ? (0, f.jsx)(EXT.rv.Help, { s: t }) : null, l === 1 && !o ? (0, f.jsxs)("div", { className: "hintb",
               children: ["\u{1F4A1} ", t.h || "Почти. Команда начинается с \xAB" + Ba(t.a[0]) + "\xBB."],
             })
           : null,
@@ -31919,13 +31902,9 @@ ERROR: Job failed: exit code 1`));
                 (0, f.jsx)(bs, { s: t.e }),
               ],
             })
-          : null,
-      ],
-    });
-  }
-  function JS({ s: t, onDone: e, fx: n, review: s }) {
-    let [a, l] = (0, j.useState)(0),
-      [i, o] = (0, j.useState)(0),
+          : null, (l >= 1 || hp) && R && R.target ? (0, f.jsx)(EXT.rv.RvBlock, { tg: R.target, why: hp ? "idk" : "wrong", onOpen: () => R.open(R.target) }) : null, ], }); } 
+  function JS({ s: t, onDone: e, fx: n, review: s, rv: R }) {
+    let [a, l] = (0, j.useState)(0), [i, o] = (0, j.useState)(0), [hp, setHp] = (0, j.useState)(!1),
       [r, c] = (0, j.useState)(!1),
       [u, g] = (0, j.useState)([]),
       d = (0, j.useRef)(!1),
@@ -31935,7 +31914,7 @@ ERROR: Job failed: exit code 1`));
       },
       y = (k, q) => {
         (g((b) => [...b, q]),
-          !d.current && t.check(k) && ((d.current = !0), c(!0), n.snd("ok"), n.hap([15, 30, 15]), n.conf(), e(i)));
+          !d.current && t.check(k) && ((d.current = !0), c(!0), n.snd("ok"), n.hap([15, 30, 15]), n.conf(), e(hp ? Math.max(i, 3) : i)));
       };
     return (0, f.jsxs)("div", {
       children: [
@@ -32002,14 +31981,13 @@ ERROR: Job failed: exit code 1`));
                       q,
                     ),
                   ),
-                (0, f.jsxs)("div", {
-                  style: { display: "flex", gap: 8, marginTop: 8 },
+                R && !hp ? (0, f.jsx)(EXT.rv.IdkBtn, { onClick: () => { setHp(!0); R.mark(); } }) : null, hp ? (0, f.jsx)(EXT.rv.Help, { s: t }) : null, (i >= 3 || hp) && R && R.target ? (0, f.jsx)(EXT.rv.RvBlock, { tg: R.target, why: hp ? "idk" : "hint3", onOpen: () => R.open(R.target) }) : null, (0, f.jsxs)("div", { style: { display: "flex", gap: 8, marginTop: 8 },
                   children: [
                     i < 3
                       ? (0, f.jsxs)("button", {
                           className: "qb sec sm",
                           onClick: () => {
-                            (o(i + 1), n.hap(8));
+                            (o(i + 1), n.hap(8), i + 1 === 3 && R && R.mark());
                           },
                           children: ["\u{1F4A1} Подсказка ", i + 1, "/3"],
                         })
@@ -32057,7 +32035,7 @@ ERROR: Job failed: exit code 1`));
       let gt = c.filter(($) => $.rv).map(($) => ({ key: $.key, back: $.rv.back }));
       gt.length && e(($) => XS($, r.n, gt));
     }, []);
-    let [u, g] = (0, j.useState)(0),
+    let [u, g] = (0, j.useState)(() => EXT.rv.initStep(c, n)), [rvl, setRvl] = (0, j.useState)(null),
       [d, m] = (0, j.useState)({}),
       [y, k] = (0, j.useState)(0),
       [q, b] = (0, j.useState)({ ok: 0, all: 0, tasks: 0 }),
@@ -32065,11 +32043,7 @@ ERROR: Job failed: exit code 1`));
       [S, D] = (0, j.useState)(0),
       Y = (0, j.useRef)(0),
       B = (0, j.useRef)(null);
-    (0, j.useEffect)(() => {
-      try {
-        window.scrollTo({ top: 0 });
-      } catch {}
-    }, [u, h]);
+    (0, j.useEffect)(() => { try { window.scrollTo({ top: 0 }); } catch {} }, [u, h]), (0, j.useEffect)(() => () => { EXT.rv.ret && EXT.rv.ret.to === n && (EXT.rv.ret = null); }, []);
     let U = c[u],
       P = U && (U.s.k === "t" || d[u]),
       O = (gt) => {
@@ -32079,8 +32053,7 @@ ERROR: Job failed: exit code 1`));
         (m((at) => ({ ...at, [u]: !0 })),
           b((at) => ({ ...at, ok: at.ok + (gt ? 1 : 0), all: at.all + 1 })),
           e((at) => {
-            let be = Gv(at, U.key, gt);
-            return U.rv ? jv(be, r.n, U.key, gt) : be;
+            let be = Gv(at, U.key, gt); return EXT.rv.afterAnswer(U.rv ? jv(be, r.n, U.key, gt) : be, U.key, gt);
           }),
           O(gt ? 10 : 4),
           (Y.current = gt ? Y.current + 1 : 0));
@@ -32093,8 +32066,7 @@ ERROR: Job failed: exit code 1`));
         (m((at) => ({ ...at, [u]: !0 })),
           b((at) => ({ ...at, tasks: at.tasks + 1 })),
           e((at) => {
-            let be = Gv(at, U.key, gt === 0);
-            return U.rv ? jv(be, r.n, U.key, gt === 0) : be;
+            let be = Gv(at, U.key, gt === 0); return EXT.rv.afterAnswer(U.rv ? jv(be, r.n, U.key, gt === 0) : be, U.key, gt < 3);
           }),
           O(Math.max(10, (U.rv ? 20 : 30) - 5 * gt)),
           (Y.current = gt === 0 ? Y.current + 1 : 0));
@@ -32103,8 +32075,7 @@ ERROR: Job failed: exit code 1`));
           rt = o((at) => mv(at, Zt, gt, $));
         D((at) => at + rt);
       },
-      Ut = () => {
-        if (u + 1 < c.length) {
+      rvOpen = (tg) => { if (tg.lid === n) { const p = c.findIndex((x) => x.key === tg.key); if (p >= 0) { setRvl({ from: u }); g(p); return; } } EXT.rv.open(tg, { kind: "lesson", from: n, key: U.key, label: "урок «" + r.l.t + "»" }); }, rvc = U.s.k === "t" ? null : { key: U.key, target: EXT.rv.stepTarget(U.key, n), mark: () => e((at) => EXT.rv.mark(at, U.key, "s")), open: rvOpen }, Ut = () => { if (u + 1 < c.length) {
           (g(u + 1), i.snd("tap"));
           return;
         }
@@ -32229,9 +32200,7 @@ ERROR: Job failed: exit code 1`));
             U.rv ? (0, f.jsxs)("span", { className: "rv", children: ["\u{1F501} Повтор из урока ", U.rv.n] }) : null,
           ],
         }),
-        u === 0
-          ? (0, f.jsxs)("div", {
-              className: "lgoal",
+        rvl || (EXT.rv.ret && EXT.rv.ret.to === n) ? (0, f.jsx)(EXT.rv.RvBack, { label: rvl ? "Ты читаешь объяснение к заданию" : "Ты открыл урок из задания: " + EXT.rv.ret.label, onBack: rvl ? () => { g(rvl.from); setRvl(null); } : () => EXT.rv.back() }) : null, u === 0 ? (0, f.jsxs)("div", { className: "lgoal",
               children: ["\u{1F9ED} ", (0, f.jsx)("b", { children: "Цель:" }), " ", r.l.goal],
             })
           : null,
@@ -32243,10 +32212,10 @@ ERROR: Job failed: exit code 1`));
               U.s.k === "t"
                 ? (0, f.jsx)(VS, { s: U.s })
                 : U.s.k === "q"
-                  ? (0, f.jsx)(KS, { s: U.s, seed: u * 31 + r.n * 7, onDone: W, fx: i })
+                  ? (0, f.jsx)(KS, { s: U.s, seed: u * 31 + r.n * 7, onDone: W, fx: i, rv: rvc })
                   : U.s.k === "c"
-                    ? (0, f.jsx)(PS, { s: U.s, onDone: W, fx: i })
-                    : (0, f.jsx)(JS, { s: U.s, onDone: Lt, fx: i, review: !!U.rv }),
+                    ? (0, f.jsx)(PS, { s: U.s, onDone: W, fx: i, rv: rvc })
+                    : (0, f.jsx)(JS, { s: U.s, onDone: Lt, fx: i, review: !!U.rv, rv: rvc }),
           },
           u,
         ),
@@ -32784,8 +32753,7 @@ ERROR: Job failed: exit code 1`));
           window.scrollTo({ top: 0 });
         } catch {}
       }, [s, c.k]));
-    let Ot = (0, j.useRef)(t);
-    Ot.current = t;
+    let Ot = (0, j.useRef)(t); Ot.current = t; EXT.rv.nav = (lid) => { u({ k: "lesson", id: lid }); a("course"); }; EXT.rv.goBack = (r) => { if (r.kind === "lesson") { EXT.rv.start = { lid: r.from, key: r.key }; u({ k: "lesson", id: r.from }); a("course"); } else if (r.kind === "weak") { u({ k: "weak" }); a("course"); } else if (r.kind === "quest") { EXT.rv.snap = r.snap; a("rep"); } else if (r.kind === "hard") { EXT.rv.snap = r.snap; EXT.rv.hardState = r.hs; EXT.rv.hardId = r.snap.id; a("rep"); } };
     let X = {
         coin: (_) => {
           let H = Et.current++;
@@ -32918,7 +32886,7 @@ ERROR: Job failed: exit code 1`));
           },
           c.id,
         );
-      else if (c.k === "inc") {
+      else if (c.k === "weak") Qe = (0, f.jsx)(EXT.rv.WeakRun, { cs: t, setCs: n, fx: X, onExit: () => u({ k: "map" }), onQuest: () => { EXT.rv.autostart = "weak"; a("rep"); }, onHard: () => { k.current = true; a("rep"); } }); else if (c.k === "inc") {
         let _ = co[c.id],
           H = c.id;
         Qe = (0, f.jsx)(
@@ -33057,9 +33025,7 @@ ERROR: Job failed: exit code 1`));
                 " — объясню, что они значат.",
               ],
             }),
-            za
-              .filter((H) => H.side)
-              .map((H) => {
+            (0, f.jsx)(EXT.rv.MapCard, { cs: t, onOpen: () => u({ k: "weak" }) }), za .filter((H) => H.side) .map((H) => {
                 let w = vn.filter((C) => !!t.done[C]).length;
                 return (0, f.jsxs)(
                   "div",
@@ -33457,7 +33423,7 @@ ERROR: Job failed: exit code 1`));
     return (0, f.jsxs)(Pp.Provider, {
       value: ys,
       children: [
-        (0, f.jsx)("style", { children: lf + dc + nw + Mv }),
+        (0, f.jsx)("style", { children: lf + dc + nw + Mv + EXT.rv.css }),
         s === "rep"
           ? (0, f.jsx)(of, {
               dark: t.dark,
@@ -33473,7 +33439,7 @@ ERROR: Job failed: exit code 1`));
                 (u({ k: "lesson", id: _ }), a("course"));
               },
               howToDone: vn.filter((_) => !!t.done[_]).length,
-              howToAll: vn.length,
+              howToAll: vn.length, rvCs: t, rvSet: n, rvOpen: (tg, ret) => EXT.rv.open(tg, ret), rvOpenWeak: () => { u({ k: "weak" }); a("course"); },
               onCoin: (_, H, w) => {
                 In((C) => vf(C, "rep:" + _, H, w));
               },
@@ -33506,8 +33472,7 @@ ERROR: Job failed: exit code 1`));
                           },
                           children: [
                             (0, f.jsx)("span", { style: { fontSize: 20 }, children: _[1] }),
-                            (0, f.jsx)("span", { children: _[2] }),
-                          ],
+                            (0, f.jsx)("span", { children: _[2] }), _[0] === "rep" && EXT.rv.count(t) > 0 ? (0, f.jsx)("i", { className: "rvbadge", "data-testid": "rv-badge", children: EXT.rv.count(t) }) : null, ],
                         },
                         _[0],
                       ),
@@ -33661,8 +33626,7 @@ ERROR: Job failed: exit code 1`));
         (Cf = "reaktiv-course-v2"),
         (Oc = () => ({
           ...bf(),
-          coinMig: 2,
-          v: 2,
+          coinMig: 2, v: 2, weak: {},
           xp: 0,
           done: {},
           inc: {},
