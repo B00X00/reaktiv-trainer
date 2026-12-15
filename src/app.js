@@ -33082,7 +33082,7 @@ ERROR: Job failed: exit code 1`));
               if (H.side) return null;
               let C = yn.map((G, I) => ({ x: G, k: I })).filter((G) => G.x.m === H),
                 L = C.filter((G) => Ef(t, G.x)).length,
-                E = C[0].k > ja;
+                E = C[0].k > ja && !H.open;
               return (0, f.jsxs)(
                 "div",
                 {
@@ -33109,7 +33109,7 @@ ERROR: Job failed: exit code 1`));
                           className: "modl",
                           children: C.map((G) => {
                             let I = Ef(t, G.x),
-                              V = G.k <= ja,
+                              V = G.k <= ja || !!H.open,
                               nt = G.x.k === "l" ? La[G.x.id] : null;
                             return (0, f.jsxs)(
                               "button",
