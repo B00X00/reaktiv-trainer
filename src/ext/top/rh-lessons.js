@@ -6,7 +6,7 @@
   const W = (t) => EXT.rh.world(t);
 
   EXT.modules.push({
-    after: "net3",
+    after: "sec",
     mod: {
       id: "rh",
       open: true,
@@ -173,7 +173,7 @@
               [
                 "sysctl — настройки ядра Linux, которые меняются без перезагрузки. Они лежат в /proc/sys как файлы, а имя пишут через точки: net.ipv4.ip_forward = /proc/sys/net/ipv4/ip_forward. Прочитать: `sysctl vm.swappiness`, все: sysctl -a, изменить сейчас: `sudo sysctl -w vm.swappiness=10`.",
                 "sysctl -w действует до перезагрузки. Навсегда настройку кладут в файл /etc/sysctl.d/99-имя.conf строкой «параметр = значение» и применяют `sudo sysctl --system` (читает все файлы) или sudo sysctl -p файл.",
-                "Частые параметры: net.ipv4.ip_forward = 1 — шлюз, VPN, Docker и Kubernetes; vm.swappiness = 10 — серверы БД реже уходят в swap; vm.max_map_count = 262144 — требование Elasticsearch; net.core.somaxconn — очередь входящих соединений под нагрузкой; vm.overcommit_memory = 1 — рекомендация для Redis.",
+                "Частые параметры (про Docker, Kubernetes и Elasticsearch будут свои модули дальше, здесь важно только имя параметра): net.ipv4.ip_forward = 1 — шлюз, VPN, Docker и Kubernetes; vm.swappiness = 10 — серверы БД реже уходят в swap; vm.max_map_count = 262144 — требование Elasticsearch; net.core.somaxconn — очередь входящих соединений под нагрузкой; vm.overcommit_memory = 1 — рекомендация для Redis.",
               ],
               {
                 terms: [

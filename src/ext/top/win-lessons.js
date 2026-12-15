@@ -10,7 +10,7 @@
   const NOTE = "В тренажёре команды PowerShell и cmd вводятся здесь же: представь, что окно открыто на контроллере домена DC01.";
 
   EXT.modules.push({
-    after: "jk",
+    after: "net3",
     mod: {
       id: "win",
       open: true,

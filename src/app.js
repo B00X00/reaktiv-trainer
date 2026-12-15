@@ -31560,7 +31560,7 @@ ERROR: Job failed: exit code 1`));
   }
   function Yv(t) {
     let e = 0;
-    for (; e < yn.length && Ef(t, yn[e]);) e++;
+    for (; e < yn.length && (Ef(t, yn[e]) || yn[e].m.open);) e++;
     return e;
   }
   function Nf(t) {
@@ -32944,7 +32944,7 @@ ERROR: Job failed: exit code 1`));
           _.ids[_.i] + _.i,
         );
       } else {
-        let _ = yn[ja];
+        let _ = yn.slice(0, ja).find((x) => x.m.open && !Ef(t, x)) || yn[ja];
         Qe = (0, f.jsxs)(j.Fragment, {
           children: [
             (0, f.jsxs)("div", {

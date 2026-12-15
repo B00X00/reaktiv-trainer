@@ -94,7 +94,7 @@
     .replace("sh 'npm test'", "sh 'npm test'\n                sh './migrate.sh --password $DB_PASS'");
 
   EXT.modules.push({
-    after: "exam",
+    after: "gl",
     mod: {
       id: "jk",
       open: true,
